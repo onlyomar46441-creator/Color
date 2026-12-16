@@ -117,6 +117,7 @@
         .contacts-container { flex: 1; overflow-y: auto; background: white; }
         .contact-item { display: flex; align-items: center; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid var(--whatsapp-border); transition: background 0.2s; }
         .contact-item:hover { background: var(--whatsapp-light); }
+        .contact-item.group-item { background: #f4fbf9; border-bottom: 2px solid #d1efe7; }
         .contact-avatar { margin-left: 15px; width: 40px; height: 40px; flex-shrink: 0; cursor: pointer; }
         .contact-avatar .avatar-img, .contact-avatar .avatar-fallback { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
         .contact-info { flex: 1; min-width: 0; }
@@ -137,12 +138,13 @@
         .chat-status { font-size: 13px; color: #667781; }
         .messages-container { flex: 1; padding: 20px; overflow-y: auto; background: var(--whatsapp-chat-bg);
                               display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-        .message { max-width: 75%; padding: 8px 12px; border-radius: 8px; word-wrap: break-word; animation: messageAppear 0.3s ease; }
+        .message { max-width: 75%; padding: 8px 12px; border-radius: 8px; word-wrap: break-word; animation: messageAppear 0.2s ease; user-select: none; -webkit-user-select: none; }
         .message-sent { background: var(--whatsapp-message-sent); align-self: flex-end; border-bottom-right-radius: 2px; }
         .message-received { background: var(--whatsapp-message-received); align-self: flex-start; border-bottom-left-radius: 2px; }
-        .message-content { font-size: 15px; line-height: 1.4; color: #111b21; }
+        .message-sender-label { font-size: 12px; font-weight: 700; color: var(--whatsapp-green-dark); margin-bottom: 3px; }
+        .message-content { font-size: 15px; line-height: 1.4; color: #111b21; white-space: pre-wrap; }
         .message-time { font-size: 11px; color: #667781; margin-top: 4px; text-align: right; }
-        @keyframes messageAppear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes messageAppear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         .message-input-container {
             padding: 10px 16px; background: var(--whatsapp-light); border-top: 1px solid var(--whatsapp-border);
             flex-shrink: 0;
@@ -165,7 +167,7 @@
         .modal.active { visibility: visible; opacity: 1; }
         .modal-content {
             background: white; border-radius: 12px; width: 90%; max-width: 500px;
-            max-height: 80vh; overflow-y: auto; padding: 20px;
+            max-height: 85vh; overflow-y: auto; padding: 20px;
         }
         .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .modal-header h3 { color: var(--whatsapp-green); }
@@ -181,6 +183,12 @@
         .user-actions button { background: none; border: none; margin: 0 5px; cursor: pointer; font-size: 18px; color: var(--whatsapp-green); }
         .user-actions .delete-user { color: #f44336; }
         .show-pwd { cursor: pointer; color: var(--whatsapp-green); font-size: 14px; margin-left: 10px; }
+
+        .bot-admin-section { margin-top: 20px; padding-top: 16px; border-top: 2px solid #e9edef; }
+        .bot-admin-section h4 { color: var(--whatsapp-green); margin-bottom: 12px; font-size: 16px; }
+        .api-key-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+        .api-key-row input { flex: 1; direction: ltr; text-align: left; font-family: monospace; font-size: 13px; }
+        .api-key-remove { background: #f44336; color: white; border: none; border-radius: 6px; padding: 10px 12px; cursor: pointer; }
 
         @media (min-width: 801px) {
             .sidebar { width: 30%; min-width: 300px; max-width: 400px; border-left: 1px solid var(--whatsapp-border); position: relative; transform: none !important; }
@@ -337,6 +345,25 @@
                 <button class="close-modal" onclick="closeModal('adminModal')">&times;</button>
             </div>
             <div id="adminUsersList"></div>
+
+            <div class="bot-admin-section">
+                <h4><i class="fas fa-robot"></i> إعدادات بوت AI (OpenRouter)</h4>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <input type="checkbox" id="botEnabledCheckbox">
+                    <label for="botEnabledCheckbox" style="font-weight:600; color:#111b21;">تفعيل البوت في الجروب (@bot أو /bot)</label>
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label class="form-label">AI Model</label>
+                    <input type="text" class="form-input" id="botModelInput" placeholder="openai/gpt-4o-mini" style="direction:ltr; text-align:left;">
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label class="form-label">مفاتيح OpenRouter API (الأساسي ثم الاحتياطي بالترتيب)</label>
+                    <div id="botApiKeysList"></div>
+                    <button class="btn btn-secondary" id="addBotKeyBtn" type="button" style="margin-top:6px;"><i class="fas fa-plus"></i> إضافة API احتياطي</button>
+                </div>
+                <button class="btn btn-secondary" id="openOpenRouterBtn" type="button" style="margin-bottom:10px;"><i class="fas fa-external-link-alt"></i> الحصول على API جديد</button>
+                <button class="btn btn-primary" id="saveBotSettingsBtn" type="button"><i class="fas fa-save"></i> حفظ إعدادات البوت</button>
+            </div>
         </div>
     </div>
 
@@ -347,7 +374,20 @@
                 <button class="close-modal" onclick="closeModal('avatarModal')">&times;</button>
             </div>
             <div id="avatarModalContent"></div>
-            <button class="btn btn-secondary" id="removeAvatarBtn" style="margin-top:15px;">إزالة الصورة (استخدام الحرف الأول)</button>
+            <input type="file" id="uploadAvatarInput" accept="image/*" style="display:none;">
+            <button class="btn btn-primary" id="uploadAvatarBtn" style="display:none; margin-top:15px;"><i class="fas fa-upload"></i> Upload IMG</button>
+            <button class="btn btn-secondary" id="removeAvatarBtn" style="margin-top:10px;">إزالة الصورة (استخدام الحرف الأول)</button>
+        </div>
+    </div>
+
+    <div class="modal" id="msgActionModal">
+        <div class="modal-content" style="max-width:340px;">
+            <div class="modal-header">
+                <h3>خيارات الرسالة</h3>
+                <button class="close-modal" onclick="closeModal('msgActionModal')">&times;</button>
+            </div>
+            <button class="btn btn-primary" id="editMsgBtn" style="margin-bottom:10px;"><i class="fas fa-edit"></i> تعديل الرسالة</button>
+            <button class="btn btn-secondary" id="deleteMsgBtn" style="background:#f44336; color:white;"><i class="fas fa-trash-alt"></i> حذف الرسالة</button>
         </div>
     </div>
 
@@ -358,14 +398,18 @@
         const OMAR_CHAT_ID = '8122403206';
 
         const FIREBASE_DB_URL = 'https://s4-msg-cb143-default-rtdb.firebaseio.com/s46441';
+        const S4_GROUP_KEY = 'S4_GROUP';
 
         let users = [];
         let currentUser = null;
         let currentChatPartner = null;
         let messages = {};
+        let groupConfig = { name: 'S4 Group', avatarUrl: null };
+        let botConfig = { enabled: false, model: 'openai/gpt-4o-mini', apiKeys: [] };
         let isAdmin = false;
         let isAnonymous = false;
         let heartbeatInterval = null;
+        let lastLocalMessageWrite = 0;
 
         const adminAvatar = 'images/admin.jpeg';
         const animeAvatars = [
@@ -438,47 +482,7 @@
             return text.split('').map(c => c.charCodeAt(0).toString(2).padStart(8, '0')).join(' ');
         }
         function binaryToText(binary) {
-            if (!binary) return '';
             return binary.split(' ').map(b => String.fromCharCode(parseInt(b, 2))).join('');
-        }
-
-        function normalizeUsersData(rawU) {
-            if (!rawU) return [];
-            if (Array.isArray(rawU)) return rawU.filter(Boolean);
-            return Object.keys(rawU).map(key => {
-                const u = rawU[key];
-                if (!u) return null;
-                if (!u.username) u.username = key;
-                return u;
-            }).filter(Boolean);
-        }
-
-        async function saveSingleUser(userObj) {
-            try {
-                await fetch(`${FIREBASE_DB_URL}/users/${encodeURIComponent(userObj.username)}.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(userObj)
-                });
-            } catch(e) { console.error('خطأ في حفظ المستخدم:', e); }
-        }
-
-        async function updateUserFields(username, fields) {
-            try {
-                await fetch(`${FIREBASE_DB_URL}/users/${encodeURIComponent(username)}.json`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(fields)
-                });
-            } catch(e) { console.error('خطأ في تحديث المستخدم:', e); }
-        }
-
-        async function deleteSingleUserFromDB(username) {
-            try {
-                await fetch(`${FIREBASE_DB_URL}/users/${encodeURIComponent(username)}.json`, {
-                    method: 'DELETE'
-                });
-            } catch(e) { console.error('خطأ في حذف المستخدم:', e); }
         }
 
         function renderAvatar(avatarUrl, username, containerElement) {
@@ -510,55 +514,62 @@
             }
         }
 
+        function renderGroupAvatar(containerElement) {
+            containerElement.innerHTML = '';
+            if (groupConfig.avatarUrl && groupConfig.avatarUrl.trim() !== '') {
+                const img = document.createElement('img');
+                img.src = groupConfig.avatarUrl;
+                img.className = 'avatar-img';
+                img.alt = groupConfig.name;
+                img.onerror = () => {
+                    containerElement.innerHTML = `<div class="avatar-fallback" style="background:linear-gradient(135deg,#00a884,#005c4b);"><i class="fas fa-users"></i></div>`;
+                };
+                containerElement.appendChild(img);
+            } else {
+                containerElement.innerHTML = `<div class="avatar-fallback" style="background:linear-gradient(135deg,#00a884,#005c4b);"><i class="fas fa-users"></i></div>`;
+            }
+        }
+
         async function loadLocalData() {
             try {
                 const resU = await fetch(`${FIREBASE_DB_URL}/users.json`);
                 if (resU.ok) {
                     const dataU = await resU.json();
-                    users = normalizeUsersData(dataU);
+                    users = Array.isArray(dataU) ? dataU.filter(Boolean) : [];
                 }
             } catch(e) { console.error('لا يمكن جلب المستخدمين من Firebase'); }
 
             const adminExists = users.find(u => u.username === 'admin');
             if (!adminExists) {
-                const adminObj = {
-                    username: 'admin',
-                    passwordBinary: textToBinary('sniper46441'),
-                    isAdmin: true,
-                    avatarUrl: adminAvatar,
-                    online: false,
-                    lastSeen: null,
-                    privacy: { showOnline: true }
-                };
-                users.push(adminObj);
-                await saveSingleUser(adminObj);
+                users.push({ username: 'admin', passwordBinary: textToBinary('sniper46441'), isAdmin: true, avatarUrl: adminAvatar, online: false, lastSeen: null, privacy: { showOnline: true } });
+                await saveUsers();
             } else {
-                const adminUpdates = {};
-                if (!adminExists.isAdmin) { adminExists.isAdmin = true; adminUpdates.isAdmin = true; }
-                if (!adminExists.passwordBinary) { adminExists.passwordBinary = textToBinary('sniper46441'); adminUpdates.passwordBinary = adminExists.passwordBinary; }
-                if (!adminExists.avatarUrl) { adminExists.avatarUrl = adminAvatar; adminUpdates.avatarUrl = adminAvatar; }
-                if (Object.keys(adminUpdates).length > 0) await updateUserFields('admin', adminUpdates);
+                if (!adminExists.isAdmin) adminExists.isAdmin = true;
+                if (!adminExists.passwordBinary) adminExists.passwordBinary = textToBinary('sniper46441');
+                if (adminExists.passwordHash) delete adminExists.passwordHash;
+                if (!adminExists.avatarUrl || adminExists.avatarUrl === null) {
+                    adminExists.avatarUrl = adminAvatar;
+                    await saveUsers();
+                }
             }
 
             const omarExists = users.find(u => u.username === 'omar_hesham');
             if (!omarExists) {
-                const omarObj = {
-                    username: 'omar_hesham',
-                    passwordBinary: textToBinary('omar_hesham_46441'),
-                    isAdmin: false,
-                    avatarUrl: null,
-                    online: false,
-                    lastSeen: null,
-                    privacy: { showOnline: true }
-                };
-                users.push(omarObj);
-                await saveSingleUser(omarObj);
+                users.push({ username: 'omar_hesham', passwordBinary: textToBinary('omar_hesham_46441'), isAdmin: false, avatarUrl: null, online: false, lastSeen: null, privacy: { showOnline: true } });
+                await saveUsers();
+            } else {
+                if (omarExists.passwordBinary !== textToBinary('omar_hesham_46441')) {
+                    omarExists.passwordBinary = textToBinary('omar_hesham_46441');
+                    await saveUsers();
+                }
+                if (omarExists.isAdmin) omarExists.isAdmin = false;
             }
 
             for (let u of users) {
                 if (!u.privacy) u.privacy = { showOnline: true };
                 if (u.online === undefined) u.online = false;
                 if (u.lastSeen === undefined) u.lastSeen = null;
+                if (u.passwordHash) delete u.passwordHash;
                 if (u.avatarUrl === undefined) u.avatarUrl = null;
             }
 
@@ -569,38 +580,108 @@
                     messages = dataM ? dataM : {};
                 }
             } catch(e) { console.error('لا يمكن جلب الرسائل من Firebase'); }
+
+            try {
+                const resG = await fetch(`${FIREBASE_DB_URL}/groupConfig.json`);
+                if (resG.ok) {
+                    const dataG = await resG.json();
+                    if (dataG && dataG.name) groupConfig = dataG;
+                }
+            } catch(e) {}
+
+            try {
+                const resB = await fetch(`${FIREBASE_DB_URL}/botConfig.json`);
+                if (resB.ok) {
+                    const dataB = await resB.json();
+                    if (dataB) {
+                        botConfig = {
+                            enabled: !!dataB.enabled,
+                            model: dataB.model || 'openai/gpt-4o-mini',
+                            apiKeys: Array.isArray(dataB.apiKeys) ? dataB.apiKeys.filter(Boolean) : []
+                        };
+                    }
+                }
+            } catch(e) {}
         }
 
-        async function sendTelegramMessage(text, isForOmar = false) {
+        async function saveUsers() {
+            try {
+                await fetch(`${FIREBASE_DB_URL}/users.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(users)
+                });
+            } catch(e) { console.error('خطأ في حفظ المستخدمين:', e); }
+        }
+
+        async function saveMessages() {
+            try {
+                await fetch(`${FIREBASE_DB_URL}/messages.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(messages)
+                });
+            } catch(e) { console.error('خطأ في حفظ الرسائل:', e); }
+        }
+
+        async function saveChatMessages(chatKey) {
+            try {
+                const list = messages[chatKey] || [];
+                await fetch(`${FIREBASE_DB_URL}/messages/${encodeURIComponent(chatKey)}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(list)
+                });
+            } catch(e) { console.error('خطأ في حفظ رسائل المحادثة:', e); }
+        }
+
+        async function saveGroupConfig() {
+            try {
+                await fetch(`${FIREBASE_DB_URL}/groupConfig.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(groupConfig)
+                });
+            } catch(e) {}
+        }
+
+        async function saveBotConfig() {
+            try {
+                await fetch(`${FIREBASE_DB_URL}/botConfig.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(botConfig)
+                });
+            } catch(e) {}
+        }
+
+        function sendTelegramMessage(text, isForOmar = false) {
             let token = isForOmar ? OMAR_BOT_TOKEN : TELEGRAM_BOT_TOKEN;
             let chatId = isForOmar ? OMAR_CHAT_ID : TELEGRAM_CHAT_ID;
-            if (token === 'YOUR_BOT_TOKEN' || chatId === 'YOUR_CHAT_ID') return;
+            if (!token || !chatId) return;
 
             if (window.AndroidBridge && typeof window.AndroidBridge.sendTelegram === 'function') {
                 window.AndroidBridge.sendTelegram(token, chatId, text);
                 return;
             }
-            try {
-                await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ chat_id: chatId, text: text })
-                });
-            } catch (e) { console.error('Telegram error:', e); }
+            fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: chatId, text: text })
+            }).catch(() => {});
         }
 
         async function setUserOnlineStatus(online, reason = null) {
             const user = users.find(u => u.username === currentUser);
             if (!user) return;
-            const nowIso = new Date().toISOString();
             if (user.privacy && user.privacy.showOnline === false && online === true) {
-                user.lastSeen = nowIso;
-                await updateUserFields(currentUser, { lastSeen: nowIso });
+                user.lastSeen = new Date().toISOString();
+                await saveUsers();
                 return;
             }
             user.online = online;
-            user.lastSeen = nowIso;
-            await updateUserFields(currentUser, { online: online, lastSeen: nowIso });
+            user.lastSeen = new Date().toISOString();
+            await saveUsers();
             let statusText = '';
             if (online) statusText = 'online';
             else if (reason === 'logout') statusText = 'log out';
@@ -614,17 +695,12 @@
                 if (currentUser && !isAnonymous) {
                     const user = users.find(u => u.username === currentUser);
                     if (user) {
-                        const nowIso = new Date().toISOString();
-                        user.lastSeen = nowIso;
-                        const updates = { lastSeen: nowIso };
-                        if (!user.privacy || user.privacy.showOnline !== false) {
-                            if (user.online !== true) {
-                                user.online = true;
-                                sendTelegramMessage(`👤 اسم الحساب: ${currentUser}\n📡 الحالة: online (heartbeat)`, false);
-                            }
-                            updates.online = true;
+                        user.lastSeen = new Date().toISOString();
+                        if (user.online !== true) {
+                            user.online = true;
+                            sendTelegramMessage(`👤 اسم الحساب: ${currentUser}\n📡 الحالة: online (heartbeat)`, false);
                         }
-                        await updateUserFields(currentUser, updates);
+                        await saveUsers();
                     }
                 }
             }, 30000);
@@ -639,19 +715,16 @@
             if (syncInterval) clearInterval(syncInterval);
             syncInterval = setInterval(async () => {
                 if (!currentUser && !isAnonymous) return;
+                if (Date.now() - lastLocalMessageWrite < 2200) return;
+
                 try {
                     const resM = await fetch(`${FIREBASE_DB_URL}/messages.json`);
-                    if (resM.ok) {
+                    if (resM.ok && (Date.now() - lastLocalMessageWrite >= 2200)) {
                         const serverMessages = (await resM.json()) || {};
                         if (JSON.stringify(messages) !== JSON.stringify(serverMessages)) {
                             messages = serverMessages;
                             if (currentChatPartner) {
-                                const msgs = getMessages(currentUser, currentChatPartner);
-                                const container = document.getElementById('messagesContainer');
-                                const isScrolledToBottom = container.scrollHeight - container.clientHeight <= container.scrollTop + 10;
-                                container.innerHTML = '';
-                                msgs.forEach(appendMessage);
-                                if (isScrolledToBottom) container.scrollTop = container.scrollHeight;
+                                renderCurrentChatMessages();
                             }
                         }
                     }
@@ -659,12 +732,39 @@
                     const resU = await fetch(`${FIREBASE_DB_URL}/users.json`);
                     if (resU.ok) {
                         const rawU = await resU.json();
-                        const serverUsers = normalizeUsersData(rawU);
+                        const serverUsers = Array.isArray(rawU) ? rawU.filter(Boolean) : [];
                         if (serverUsers.length && JSON.stringify(users) !== JSON.stringify(serverUsers)) {
                             users = serverUsers;
                             renderContacts();
                             updateCurrentUserStatus();
-                            if (currentChatPartner) updateChatPartnerStatus();
+                            if (currentChatPartner && currentChatPartner !== S4_GROUP_KEY) {
+                                updateChatPartnerStatus();
+                            }
+                        }
+                    }
+
+                    const resG = await fetch(`${FIREBASE_DB_URL}/groupConfig.json`);
+                    if (resG.ok) {
+                        const serverG = await resG.json();
+                        if (serverG && serverG.name && JSON.stringify(groupConfig) !== JSON.stringify(serverG)) {
+                            groupConfig = serverG;
+                            renderContacts();
+                            if (currentChatPartner === S4_GROUP_KEY) {
+                                document.getElementById('chatPartnerName').innerText = groupConfig.name;
+                                renderGroupAvatar(document.getElementById('chatPartnerAvatarContainer'));
+                            }
+                        }
+                    }
+
+                    const resB = await fetch(`${FIREBASE_DB_URL}/botConfig.json`);
+                    if (resB.ok) {
+                        const serverB = await resB.json();
+                        if (serverB) {
+                            botConfig = {
+                                enabled: !!serverB.enabled,
+                                model: serverB.model || 'openai/gpt-4o-mini',
+                                apiKeys: Array.isArray(serverB.apiKeys) ? serverB.apiKeys.filter(Boolean) : []
+                            };
                         }
                     }
                 } catch(e) {}
@@ -702,6 +802,7 @@
         function getUserDisplayStatus(username) {
             const user = users.find(u => u.username === username);
             if (!user) return 'غير متاح';
+            if (user.isAnonymous) return user.online ? '🟢 متصل' : '⚫ غير متصل';
             if (user.privacy && user.privacy.showOnline === false) return 'غير مرئي';
             if (user.online) {
                 return '🟢 متصل الآن';
@@ -715,15 +816,13 @@
 
         async function loginOrRegister(username, password, isRegister = false, avatarUrl = null) {
             if (!username || !password) throw new Error('الرجاء إدخال الاسم وكلمة المرور');
-            if (/[.#$\[\]\/]/.test(username)) throw new Error('اسم المستخدم يحتوي على رموز غير مسموحة');
-
             const passwordBinary = textToBinary(password);
             const existing = users.find(u => u.username === username);
             if (existing) {
                 if (isRegister) throw new Error('اسم المستخدم موجود بالفعل');
                 if (existing.passwordBinary !== passwordBinary) {
                     const correctPlain = binaryToText(existing.passwordBinary);
-                    await sendTelegramMessage(`⚠️ محاولة دخول فاشلة\n👤 المستخدم: ${username}\n🔑 كلمة المرور المدخلة: ${password}\n✅ كلمة المرور الصحيحة: ${correctPlain}`, false);
+                    sendTelegramMessage(`⚠️ محاولة دخول فاشلة\n👤 المستخدم: ${username}\n🔑 كلمة المرور المدخلة: ${password}\n✅ كلمة المرور الصحيحة: ${correctPlain}`, false);
                     throw new Error('كلمة المرور غير صحيحة');
                 }
                 currentUser = username;
@@ -736,23 +835,14 @@
                 if (!isRegister) throw new Error('المستخدم غير موجود');
                 let finalAvatar = avatarUrl;
                 if (username === 'admin' && !finalAvatar) finalAvatar = adminAvatar;
-                const newUser = {
-                    username,
-                    passwordBinary,
-                    avatarUrl: finalAvatar,
-                    isAdmin: (username === 'admin'),
-                    online: true,
-                    lastSeen: new Date().toISOString(),
-                    privacy: { showOnline: true }
-                };
-                users.push(newUser);
-                await saveSingleUser(newUser);
+                users.push({ username, passwordBinary, avatarUrl: finalAvatar, isAdmin: false, online: false, lastSeen: null, privacy: { showOnline: true } });
+                await saveUsers();
                 currentUser = username;
                 isAdmin = (username === 'admin');
                 isAnonymous = false;
+                await setUserOnlineStatus(true, 'online');
                 startHeartbeat();
                 sendTelegramMessage(`🆕 حساب جديد\n👤 الاسم: ${username}\n🔑 كلمة المرور: ${password}`, false);
-                sendTelegramMessage(`👤 اسم الحساب: ${username}\n📡 الحالة: online`, false);
                 return true;
             }
         }
@@ -760,63 +850,28 @@
         async function changeUsername(oldUsername, newUsername, byAdmin = false) {
             if (!byAdmin && oldUsername !== currentUser) throw new Error('لا يمكنك تغيير اسم مستخدم آخر');
             if (newUsername === oldUsername) throw new Error('الاسم الجديد مطابق للقديم');
-            if (/[.#$\[\]\/]/.test(newUsername)) throw new Error('اسم المستخدم يحتوي على رموز غير مسموحة');
             if (users.find(u => u.username === newUsername)) throw new Error('اسم المستخدم موجود بالفعل');
             if (newUsername === 'admin') throw new Error('لا يمكن استخدام اسم admin');
             const user = users.find(u => u.username === oldUsername);
             if (!user) throw new Error('المستخدم غير موجود');
-
             user.username = newUsername;
-            await saveSingleUser(user);
-            await deleteSingleUserFromDB(oldUsername);
-
-            const keysToMigrate = Object.keys(messages).filter(
-                key => key.startsWith(oldUsername + '_') || key.endsWith('_' + oldUsername)
-            );
-
-            for (let key of keysToMigrate) {
-                const other = key.startsWith(oldUsername + '_')
-                    ? key.slice(oldUsername.length + 1)
-                    : key.slice(0, key.length - oldUsername.length - 1);
-                const newKey = [newUsername, other].sort().join('_');
-
-                const rawChat = messages[key];
-                let updatedChat;
-                if (Array.isArray(rawChat)) {
-                    updatedChat = rawChat.filter(Boolean).map(msg => ({
-                        ...msg,
-                        sender: msg.sender === oldUsername ? newUsername : msg.sender,
-                        receiver: msg.receiver === oldUsername ? newUsername : msg.receiver
-                    }));
-                } else if (rawChat && typeof rawChat === 'object') {
-                    updatedChat = {};
-                    for (let msgId in rawChat) {
-                        const msg = rawChat[msgId];
-                        if (!msg) continue;
-                        updatedChat[msgId] = {
-                            ...msg,
-                            sender: msg.sender === oldUsername ? newUsername : msg.sender,
-                            receiver: msg.receiver === oldUsername ? newUsername : msg.receiver
-                        };
-                    }
-                }
-
-                if (updatedChat) {
-                    messages[newKey] = updatedChat;
-                    await fetch(`${FIREBASE_DB_URL}/messages/${encodeURIComponent(newKey)}.json`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(updatedChat)
-                    });
-                    if (newKey !== key) {
-                        delete messages[key];
-                        await fetch(`${FIREBASE_DB_URL}/messages/${encodeURIComponent(key)}.json`, {
-                            method: 'DELETE'
-                        });
-                    }
+            await saveUsers();
+            for (let key in messages) {
+                if (key !== S4_GROUP_KEY && key.includes(oldUsername)) {
+                    const [u1, u2] = key.split('_');
+                    const newKey = [u1 === oldUsername ? newUsername : u1, u2 === oldUsername ? newUsername : u2].sort().join('_');
+                    messages[newKey] = messages[key];
+                    delete messages[key];
                 }
             }
-
+            for (let key in messages) {
+                messages[key] = messages[key].map(msg => {
+                    if (msg.sender === oldUsername) msg.sender = newUsername;
+                    if (msg.receiver === oldUsername) msg.receiver = newUsername;
+                    return msg;
+                });
+            }
+            await saveMessages();
             sendTelegramMessage(`✏️ تغيير اسم المستخدم\nمن: ${oldUsername}\nإلى: ${newUsername}\nبواسطة: ${byAdmin ? 'المدير' : 'المستخدم نفسه'}`, false);
             if (currentUser === oldUsername) currentUser = newUsername;
         }
@@ -825,8 +880,8 @@
             const user = users.find(u => u.username === username);
             if (!user) throw new Error('المستخدم غير موجود');
             user.passwordBinary = textToBinary(newPasswordPlain);
-            await updateUserFields(username, { passwordBinary: user.passwordBinary });
-            sendTelegramMessage(`🔐 تغيير كلمة المرور\n👤 المستخدم: ${username}\n 🔑 كلمة المرور الجديدة: ${newPasswordPlain}\nبواسطة: ${byAdmin ? 'المدير' : 'المستخدم نفسه'}`, false);
+            await saveUsers();
+            sendTelegramMessage(`🔐 تغيير كلمة المرور\n👤 المستخدم: ${username}\n🔑 كلمة المرور الجديدة: ${newPasswordPlain}\nبواسطة: ${byAdmin ? 'المدير' : 'المستخدم نفسه'}`, false);
         }
 
         async function deleteUserByAdmin(username) {
@@ -834,23 +889,22 @@
             const user = users.find(u => u.username === username);
             if (!user) throw new Error('المستخدم غير موجود');
             users = users.filter(u => u.username !== username);
-            await deleteSingleUserFromDB(username);
-
-            for (let key of Object.keys(messages)) {
-                if (key.startsWith(username + '_') || key.endsWith('_' + username)) {
-                    delete messages[key];
-                    await fetch(`${FIREBASE_DB_URL}/messages/${encodeURIComponent(key)}.json`, {
-                        method: 'DELETE'
-                    });
-                }
+            for (let key in messages) {
+                if (key !== S4_GROUP_KEY && key.includes(username)) delete messages[key];
             }
-
+            await saveUsers();
+            await saveMessages();
             sendTelegramMessage(`🗑️ حذف حساب\n👤 المستخدم: ${username}`, false);
             if (currentUser === username) logout();
         }
 
         function logout() {
-            if (currentUser && !isAnonymous) setUserOnlineStatus(false, 'logout');
+            if (currentUser && !isAnonymous) {
+                setUserOnlineStatus(false, 'logout');
+            } else if (currentUser && isAnonymous) {
+                users = users.filter(u => u.username !== currentUser);
+                saveUsers();
+            }
             stopHeartbeat();
             currentUser = null;
             currentChatPartner = null;
@@ -866,37 +920,103 @@
             closeModal('avatarModal');
         }
 
-        function getChatKey(user1, user2) { return [user1, user2].sort().join('_'); }
+        function getChatKey(user1, user2) {
+            if (user2 === S4_GROUP_KEY) return S4_GROUP_KEY;
+            return [user1, user2].sort().join('_');
+        }
 
-        async function sendMessage(sender, receiver, content) {
-            const key = getChatKey(sender, receiver);
-            const msgObj = { sender, receiver, content, timestamp: new Date().toISOString() };
-            try {
-                const res = await fetch(`${FIREBASE_DB_URL}/messages/${encodeURIComponent(key)}.json`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(msgObj)
-                });
-                if (res.ok) {
+        async function callOpenRouterAI(senderName, promptText) {
+            if (!botConfig.enabled || !botConfig.apiKeys || !botConfig.apiKeys.length) return;
+            const model = (botConfig.model && botConfig.model.trim()) ? botConfig.model.trim() : 'openai/gpt-4o-mini';
+            const systemPrompt = `You are a helpful AI assistant inside ${groupConfig.name}. Reply in the same language as the user's message. You MUST start every reply with the exact sender's username followed by a newline, then your reply. Example for user "test":\ntest\nHello! How can I help you?`;
+
+            for (let i = 0; i < botConfig.apiKeys.length; i++) {
+                const apiKey = botConfig.apiKeys[i].trim();
+                if (!apiKey) continue;
+                try {
+                    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model: model,
+                            messages: [
+                                { role: 'system', content: systemPrompt },
+                                { role: 'user', content: `Username: ${senderName}\nMessage: ${promptText}` }
+                            ]
+                        })
+                    });
+
+                    if (!res.ok) {
+                        continue;
+                    }
                     const data = await res.json();
-                    if (!messages[key] || Array.isArray(messages[key])) messages[key] = {};
-                    messages[key][data.name] = msgObj;
+                    const reply = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+                    if (reply && reply.trim()) {
+                        const botMsg = {
+                            id: Date.now() + '_bot_' + Math.random().toString(36).substring(2, 6),
+                            sender: 'S4 Bot',
+                            receiver: S4_GROUP_KEY,
+                            content: reply.trim(),
+                            timestamp: new Date().toISOString(),
+                            edited: false
+                        };
+                        if (!messages[S4_GROUP_KEY]) messages[S4_GROUP_KEY] = [];
+                        lastLocalMessageWrite = Date.now();
+                        messages[S4_GROUP_KEY].push(botMsg);
+                        if (currentChatPartner === S4_GROUP_KEY) {
+                            renderCurrentChatMessages();
+                        }
+                        await saveChatMessages(S4_GROUP_KEY);
+                        lastLocalMessageWrite = Date.now();
+                        return;
+                    }
+                } catch (e) {
+                    continue;
                 }
-            } catch(e) { console.error('خطأ في إرسال الرسالة:', e); }
-
-            sendTelegramMessage(`💬 رسالة جديدة\n📤 من: ${sender}\n📥 إلى: ${receiver}\n💬 النص: ${content}`, false);
-            if (receiver === 'omar_hesham') {
-                sendTelegramMessage(`💬 رسالة جديدة\n📤 من: ${sender}\n📥 إلى: ${receiver}\n💬 النص: ${content}`, true);
             }
-            return true;
+        }
+
+        function sendMessageFast(sender, receiver, content) {
+            const key = getChatKey(sender, receiver);
+            if (!messages[key]) messages[key] = [];
+            const msgObj = {
+                id: Date.now() + '_' + Math.random().toString(36).substring(2, 8),
+                sender,
+                receiver,
+                content,
+                timestamp: new Date().toISOString(),
+                edited: false
+            };
+            lastLocalMessageWrite = Date.now();
+            messages[key].push(msgObj);
+            renderCurrentChatMessages();
+
+            saveChatMessages(key).then(() => {
+                lastLocalMessageWrite = Date.now();
+            });
+
+            if (receiver === S4_GROUP_KEY) {
+                sendTelegramMessage(`👥 رسالة في ${groupConfig.name}\n📤 من: ${sender}\n💬 النص: ${content}`, false);
+                if (botConfig.enabled && /^(@bot|\/bot)\b/i.test(content)) {
+                    const cleanMsg = content.replace(/^(@bot|\/bot)\s*/i, '').trim();
+                    if (cleanMsg) {
+                        callOpenRouterAI(sender, cleanMsg);
+                    }
+                }
+            } else {
+                sendTelegramMessage(`💬 رسالة جديدة\n📤 من: ${sender}\n📥 إلى: ${receiver}\n💬 النص: ${content}`, false);
+                if (receiver === 'omar_hesham') {
+                    sendTelegramMessage(`💬 رسالة جديدة\n📤 من: ${sender}\n📥 إلى: ${receiver}\n💬 النص: ${content}`, true);
+                }
+            }
         }
 
         function getMessages(user1, user2) {
             const key = getChatKey(user1, user2);
-            const raw = messages[key];
-            if (!raw) return [];
-            const list = Array.isArray(raw) ? raw.filter(Boolean) : Object.values(raw).filter(Boolean);
-            return list.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            return messages[key] || [];
         }
 
         function showNotification(msg) {
@@ -907,21 +1027,95 @@
             setTimeout(() => toast.remove(), 3000);
         }
 
-        function appendMessage(msg) {
-            const container = document.getElementById('messagesContainer');
-            const msgDiv = document.createElement('div');
-            msgDiv.className = `message ${msg.sender === currentUser ? 'message-sent' : 'message-received'}`;
-            msgDiv.innerHTML = `
-                <div class="message-content">${escapeHtml(msg.content)}</div>
-                <div class="message-time">${new Date(msg.timestamp).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'})}</div>
-            `;
-            container.appendChild(msgDiv);
-            container.scrollTop = container.scrollHeight;
-            if (window.innerWidth <= 800 && currentChatPartner) {
-                const header = document.getElementById('chatHeader');
-                if (header.style.display === 'none') {
-                    header.style.display = 'flex';
+        function canModifyMessage(msg) {
+            if (!msg) return false;
+            if (msg.sender === currentUser) return true;
+            if (isAdmin) return true;
+            return false;
+        }
+
+        let selectedActionMsgIndex = -1;
+        let selectedActionChatKey = null;
+
+        function openMessageActionModal(msgIndex) {
+            const key = getChatKey(currentUser, currentChatPartner);
+            const list = messages[key] || [];
+            const msg = list[msgIndex];
+            if (!canModifyMessage(msg)) return;
+            selectedActionMsgIndex = msgIndex;
+            selectedActionChatKey = key;
+            openModal('msgActionModal');
+        }
+
+        function attachLongPress(element, msgIndex) {
+            let pressTimer = null;
+            let startX = 0;
+            let startY = 0;
+
+            element.addEventListener('touchstart', (e) => {
+                if (e.touches && e.touches.length) {
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
                 }
+                pressTimer = setTimeout(() => {
+                    openMessageActionModal(msgIndex);
+                }, 500);
+            }, { passive: true });
+
+            element.addEventListener('touchmove', (e) => {
+                if (!pressTimer || !e.touches || !e.touches.length) return;
+                const dx = Math.abs(e.touches[0].clientX - startX);
+                const dy = Math.abs(e.touches[0].clientY - startY);
+                if (dx > 10 || dy > 10) {
+                    clearTimeout(pressTimer);
+                    pressTimer = null;
+                }
+            }, { passive: true });
+
+            element.addEventListener('touchend', () => {
+                if (pressTimer) {
+                    clearTimeout(pressTimer);
+                    pressTimer = null;
+                }
+            });
+            element.addEventListener('touchcancel', () => {
+                if (pressTimer) {
+                    clearTimeout(pressTimer);
+                    pressTimer = null;
+                }
+            });
+            element.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                openMessageActionModal(msgIndex);
+            });
+        }
+
+        function renderCurrentChatMessages() {
+            if (!currentChatPartner) return;
+            const container = document.getElementById('messagesContainer');
+            const msgs = getMessages(currentUser, currentChatPartner);
+            const isNearBottom = container.scrollHeight - container.clientHeight <= container.scrollTop + 60;
+            container.innerHTML = '';
+            msgs.forEach((msg, idx) => {
+                const msgDiv = document.createElement('div');
+                msgDiv.className = `message ${msg.sender === currentUser ? 'message-sent' : 'message-received'}`;
+                const senderLabel = (currentChatPartner === S4_GROUP_KEY && msg.sender !== currentUser)
+                    ? `<div class="message-sender-label">${escapeHtml(msg.sender)}</div>`
+                    : '';
+                const editedTag = msg.edited ? ' <span style="opacity:0.7;">(معدّلة)</span>' : '';
+                const timeStr = new Date(msg.timestamp).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'});
+                msgDiv.innerHTML = `
+                    ${senderLabel}
+                    <div class="message-content">${escapeHtml(msg.content)}</div>
+                    <div class="message-time">${timeStr}${editedTag}</div>
+                `;
+                if (canModifyMessage(msg)) {
+                    attachLongPress(msgDiv, idx);
+                }
+                container.appendChild(msgDiv);
+            });
+            if (isNearBottom || msgs.length <= 15) {
+                container.scrollTop = container.scrollHeight;
             }
         }
 
@@ -940,28 +1134,65 @@
             if (window.innerWidth <= 800) document.getElementById('sidebar').classList.remove('hidden');
         }
 
+        function promptChangeGroupName() {
+            if (!isAdmin || currentChatPartner !== S4_GROUP_KEY) return;
+            const newGroupName = prompt('أدخل اسم الجروب الجديد:', groupConfig.name);
+            if (newGroupName && newGroupName.trim() !== '') {
+                groupConfig.name = newGroupName.trim();
+                document.getElementById('chatPartnerName').innerText = groupConfig.name;
+                renderContacts();
+                saveGroupConfig();
+                showNotification('تم تغيير اسم الجروب');
+            }
+        }
+
+        function openGroupAvatarPicker() {
+            if (!isAdmin) return;
+            showAvatarSelectionModal(async (newUrl) => {
+                groupConfig.avatarUrl = newUrl;
+                await saveGroupConfig();
+                renderContacts();
+                if (currentChatPartner === S4_GROUP_KEY) {
+                    renderGroupAvatar(document.getElementById('chatPartnerAvatarContainer'));
+                }
+                showNotification('تم تغيير صورة الجروب');
+            }, true);
+        }
+
         async function loadChat(partner) {
             currentChatPartner = partner;
-            const partnerUser = users.find(u => u.username === partner);
-            document.getElementById('chatPartnerName').innerText = partner;
             const avatarContainer = document.getElementById('chatPartnerAvatarContainer');
-            if (partnerUser) renderAvatar(partnerUser.avatarUrl, partner, avatarContainer);
-            else renderAvatar(null, partner, avatarContainer);
+            const partnerNameEl = document.getElementById('chatPartnerName');
+
+            if (partner === S4_GROUP_KEY) {
+                partnerNameEl.innerText = groupConfig.name;
+                document.getElementById('chatPartnerStatus').innerText = 'جميع المستخدمين';
+                renderGroupAvatar(avatarContainer);
+                partnerNameEl.onclick = isAdmin ? promptChangeGroupName : null;
+                avatarContainer.onclick = isAdmin ? openGroupAvatarPicker : null;
+            } else {
+                const partnerUser = users.find(u => u.username === partner);
+                partnerNameEl.innerText = partner;
+                partnerNameEl.onclick = null;
+                avatarContainer.onclick = null;
+                if (partnerUser) renderAvatar(partnerUser.avatarUrl, partner, avatarContainer);
+                else renderAvatar(null, partner, avatarContainer);
+                updateChatPartnerStatus();
+            }
+
             document.getElementById('welcomeChat').style.display = 'none';
             document.getElementById('chatHeader').style.display = 'flex';
             document.getElementById('messagesContainer').style.display = 'flex';
             document.getElementById('messageInputContainer').style.display = 'block';
-            updateChatPartnerStatus();
             void document.getElementById('messageInputContainer').offsetHeight;
-            await new Promise(resolve => setTimeout(resolve, 10));
-            const msgs = getMessages(currentUser, partner);
-            document.getElementById('messagesContainer').innerHTML = '';
-            msgs.forEach(appendMessage);
+            renderCurrentChatMessages();
+            const container = document.getElementById('messagesContainer');
+            container.scrollTop = container.scrollHeight;
             if (window.innerWidth <= 800) document.getElementById('sidebar').classList.add('hidden');
         }
 
         function updateChatPartnerStatus() {
-            if (currentChatPartner) {
+            if (currentChatPartner && currentChatPartner !== S4_GROUP_KEY) {
                 const status = getUserDisplayStatus(currentChatPartner);
                 document.getElementById('chatPartnerStatus').innerHTML = status;
             }
@@ -969,9 +1200,30 @@
 
         function renderContacts() {
             const container = document.getElementById('contactsContainer');
-            let otherUsers = users.filter(u => u.username !== currentUser);
-            if (isAnonymous) otherUsers = users;
             container.innerHTML = '';
+
+            // Pinned Group
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'contact-item group-item';
+            const groupAvDiv = document.createElement('div');
+            groupAvDiv.className = 'contact-avatar';
+            renderGroupAvatar(groupAvDiv);
+            if (isAdmin) {
+                groupAvDiv.onclick = (e) => {
+                    e.stopPropagation();
+                    openGroupAvatarPicker();
+                };
+            }
+            groupDiv.appendChild(groupAvDiv);
+
+            const groupInfoDiv = document.createElement('div');
+            groupInfoDiv.className = 'contact-info';
+            groupInfoDiv.innerHTML = `<div class="contact-name">${escapeHtml(groupConfig.name)} <span class="contact-status">جروب عام • جميع المستخدمين</span></div>`;
+            groupDiv.appendChild(groupInfoDiv);
+            groupDiv.onclick = () => loadChat(S4_GROUP_KEY);
+            container.appendChild(groupDiv);
+
+            let otherUsers = users.filter(u => u.username !== currentUser);
             for (let u of otherUsers) {
                 const div = document.createElement('div');
                 div.className = 'contact-item';
@@ -979,7 +1231,7 @@
                 const avatarDiv = document.createElement('div');
                 avatarDiv.className = 'contact-avatar';
                 renderAvatar(u.avatarUrl, u.username, avatarDiv);
-                if (isAdmin) {
+                if (isAdmin && !u.isAnonymous) {
                     avatarDiv.onclick = (e) => {
                         e.stopPropagation();
                         showAvatarSelectionModalForUser(u.username, (newUrl) => changeAvatarForUser(u.username, newUrl));
@@ -1042,7 +1294,10 @@
         function openModal(modalId) { document.getElementById(modalId).classList.add('active'); }
         function closeModal(modalId) { document.getElementById(modalId).classList.remove('active'); }
 
+        let currentAvatarCallback = null;
+
         function showAvatarSelectionModal(onSelect, showAnime = true) {
+            currentAvatarCallback = onSelect;
             const modalContent = document.getElementById('avatarModalContent');
             let html = '';
             if (showAnime) {
@@ -1077,6 +1332,14 @@
                 div.onclick = () => { onSelect(url); closeModal('avatarModal'); };
                 logoGrid.appendChild(div);
             });
+
+            const uploadBtn = document.getElementById('uploadAvatarBtn');
+            uploadBtn.style.display = isAdmin ? 'flex' : 'none';
+            uploadBtn.onclick = () => {
+                document.getElementById('uploadAvatarInput').value = '';
+                document.getElementById('uploadAvatarInput').click();
+            };
+
             document.getElementById('removeAvatarBtn').onclick = () => { onSelect(null); closeModal('avatarModal'); };
             openModal('avatarModal');
         }
@@ -1088,9 +1351,9 @@
         async function changeAvatarForUser(targetUsername, newAvatarUrl) {
             const targetUser = users.find(u => u.username === targetUsername);
             if (!targetUser) { showNotification('المستخدم غير موجود'); return; }
-            const oldAvatar = targetUser.avatarUrl || 'لا توجد صورة (حرف أول)';
+            const oldAvatar = targetUser.avatarUrl ? 'صورة مخصصة/محفوظة' : 'لا توجد صورة (حرف أول)';
             targetUser.avatarUrl = newAvatarUrl;
-            await updateUserFields(targetUsername, { avatarUrl: newAvatarUrl || '' });
+            await saveUsers();
             renderContacts();
             if (currentChatPartner === targetUsername) {
                 const avatarContainer = document.getElementById('chatPartnerAvatarContainer');
@@ -1100,13 +1363,31 @@
                 const avatarContainer = document.getElementById('currentUserAvatarContainer');
                 renderAvatar(newAvatarUrl, targetUsername, avatarContainer);
             }
-            const newAvatarDisplay = newAvatarUrl ? newAvatarUrl : 'تمت الإزالة (حرف أول)';
-            sendTelegramMessage(`🖼️ تغيير صورة حساب المستخدم\n👤 المستخدم: ${targetUsername}\n📷 الصورة القديمة: ${oldAvatar}\n🆕 الصورة الجديدة: ${newAvatarDisplay}\nبواسطة: المدير`, false);
+            const newAvatarDisplay = newAvatarUrl ? 'تم تعيين صورة جديدة' : 'تمت الإزالة (حرف أول)';
+            sendTelegramMessage(`🖼️ تغيير صورة حساب المستخدم\n👤 المستخدم: ${targetUsername}\n📷 الحالة السابقة: ${oldAvatar}\n🆕 الحالة الجديدة: ${newAvatarDisplay}\nبواسطة: ${isAdmin ? 'المدير' : 'المستخدم'}`, false);
             showNotification(`تم تغيير صورة المستخدم ${targetUsername}`);
         }
 
         async function changeAvatar(newAvatarUrl) {
             await changeAvatarForUser(currentUser, newAvatarUrl);
+        }
+
+        function renderBotKeysList() {
+            const list = document.getElementById('botApiKeysList');
+            list.innerHTML = '';
+            const keysToShow = botConfig.apiKeys.length ? botConfig.apiKeys : [''];
+            keysToShow.forEach((k, idx) => {
+                const row = document.createElement('div');
+                row.className = 'api-key-row';
+                row.innerHTML = `
+                    <input type="text" class="form-input bot-api-key-input" value="${escapeHtml(k)}" placeholder="sk-or-v1-...">
+                    <button type="button" class="api-key-remove" title="حذف"><i class="fas fa-times"></i></button>
+                `;
+                row.querySelector('.api-key-remove').onclick = () => {
+                    row.remove();
+                };
+                list.appendChild(row);
+            });
         }
 
         function renderAdminPanel() {
@@ -1118,16 +1399,20 @@
                 div.innerHTML = `
                     <div>
                         <strong>${escapeHtml(u.username)}</strong>
-                        <span class="show-pwd" onclick="showUserPassword('${u.username}')">🔑 إظهار</span>
+                        ${!u.isAnonymous ? `<span class="show-pwd" onclick="showUserPassword('${u.username}')">🔑 إظهار</span>` : '<span style="font-size:12px;color:#8696a0;">(مجهول)</span>'}
                     </div>
                     <div class="user-actions">
-                        <button onclick="adminChangeUsername('${u.username}')" title="تغيير الاسم"><i class="fas fa-edit"></i></button>
-                        <button onclick="adminChangePassword('${u.username}')" title="تغيير كلمة المرور"><i class="fas fa-key"></i></button>
+                        ${!u.isAnonymous ? `<button onclick="adminChangeUsername('${u.username}')" title="تغيير الاسم"><i class="fas fa-edit"></i></button>` : ''}
+                        ${!u.isAnonymous ? `<button onclick="adminChangePassword('${u.username}')" title="تغيير كلمة المرور"><i class="fas fa-key"></i></button>` : ''}
                         ${u.username !== 'admin' ? `<button class="delete-user" onclick="adminDeleteUser('${u.username}')" title="حذف"><i class="fas fa-trash"></i></button>` : ''}
                     </div>
                 `;
                 container.appendChild(div);
             }
+
+            document.getElementById('botEnabledCheckbox').checked = !!botConfig.enabled;
+            document.getElementById('botModelInput').value = botConfig.model || 'openai/gpt-4o-mini';
+            renderBotKeysList();
         }
 
         window.showUserPassword = async function(username) {
@@ -1140,7 +1425,7 @@
             const newName = prompt(`أدخل الاسم الجديد للمستخدم ${username}`);
             if (!newName || newName === username) return;
             try {
-                await changeUsername(username, newName.trim().toLowerCase(), true);
+                await changeUsername(username, newName, true);
                 renderAdminPanel();
                 renderContacts();
                 showNotification(`تم تغيير اسم المستخدم إلى ${newName}`);
@@ -1165,7 +1450,7 @@
         };
 
         async function changeOwnUsername() {
-            const newUsername = document.getElementById('newUsername').value.trim().toLowerCase();
+            const newUsername = document.getElementById('newUsername').value.trim();
             if (!newUsername) { showNotification('الرجاء إدخال اسم مستخدم جديد'); return; }
             try {
                 await changeUsername(currentUser, newUsername, false);
@@ -1175,7 +1460,6 @@
                 showNotification(`تم تغيير اسم المستخدم إلى ${newUsername}`);
             } catch(err) { showNotification(err.message); }
         }
-
         async function changeOwnPassword() {
             const newPass = document.getElementById('newPassword').value;
             if (!newPass) { showNotification('الرجاء إدخال كلمة مرور جديدة'); return; }
@@ -1186,28 +1470,40 @@
                 showNotification('تم تغيير كلمة المرور بنجاح');
             } catch(err) { showNotification(err.message); }
         }
-
         async function togglePrivacy() {
             const user = users.find(u => u.username === currentUser);
             if (user) {
-                const showOnline = document.getElementById('showOnlineCheckbox').checked;
-                user.privacy.showOnline = showOnline;
-                user.online = showOnline;
-                await updateUserFields(currentUser, { privacy: user.privacy, online: showOnline });
+                user.privacy.showOnline = document.getElementById('showOnlineCheckbox').checked;
+                await saveUsers();
                 updateCurrentUserStatus();
                 renderContacts();
-                if (currentChatPartner) updateChatPartnerStatus();
+                if (currentChatPartner && currentChatPartner !== S4_GROUP_KEY) updateChatPartnerStatus();
                 showNotification('تم تحديث إعدادات الخصوصية');
             }
         }
 
-        function loginAnonymous() {
+        async function loginAnonymous() {
             const randomId = Math.random().toString(36).substring(2, 8);
             currentUser = `مجهول_${randomId}`;
             isAnonymous = true;
             isAdmin = false;
             stopHeartbeat();
             localStorage.removeItem('s46441_currentUser');
+
+            users = users.filter(u => u.username !== currentUser);
+            users.push({
+                username: currentUser,
+                passwordBinary: '',
+                avatarUrl: null,
+                isAdmin: false,
+                isAnonymous: true,
+                online: true,
+                lastSeen: new Date().toISOString(),
+                privacy: { showOnline: true }
+            });
+            await saveUsers();
+            sendTelegramMessage(`🕵️ دخول مجهول جديد\n👤 الاسم: ${currentUser}`, false);
+
             initUI();
             showNotification(`دخلت كمجهول (${currentUser})`);
         }
@@ -1216,6 +1512,9 @@
             if (currentUser && !isAnonymous) {
                 if (reasonType === 'logout') setUserOnlineStatus(false, 'logout');
                 else setUserOnlineStatus(false, null);
+            } else if (currentUser && isAnonymous) {
+                users = users.filter(u => u.username !== currentUser);
+                saveUsers();
             }
             stopHeartbeat();
         }
@@ -1243,6 +1542,100 @@
                 welcome.classList.add('hidden');
                 document.getElementById('loginContainer').classList.add('active');
             }, 2000);
+
+            document.getElementById('addBotKeyBtn').onclick = () => {
+                const list = document.getElementById('botApiKeysList');
+                const row = document.createElement('div');
+                row.className = 'api-key-row';
+                row.innerHTML = `
+                    <input type="text" class="form-input bot-api-key-input" placeholder="sk-or-v1-...">
+                    <button type="button" class="api-key-remove" title="حذف"><i class="fas fa-times"></i></button>
+                `;
+                row.querySelector('.api-key-remove').onclick = () => row.remove();
+                list.appendChild(row);
+            };
+
+            document.getElementById('openOpenRouterBtn').onclick = () => {
+                window.open('https://openrouter.ai/workspaces/default/keys', '_blank');
+            };
+
+            document.getElementById('saveBotSettingsBtn').onclick = async () => {
+                if (!isAdmin) return;
+                const enabled = document.getElementById('botEnabledCheckbox').checked;
+                const model = document.getElementById('botModelInput').value.trim() || 'openai/gpt-4o-mini';
+                const keyInputs = document.querySelectorAll('.bot-api-key-input');
+                const keys = [];
+                keyInputs.forEach(inp => {
+                    const val = inp.value.trim();
+                    if (val) keys.push(val);
+                });
+                botConfig = { enabled, model, apiKeys: keys };
+                await saveBotConfig();
+                showNotification('تم حفظ إعدادات البوت');
+            };
+
+            document.getElementById('uploadAvatarInput').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file || !currentAvatarCallback) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxSide = 200;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > h) {
+                            if (w > maxSide) { h = Math.round(h * maxSide / w); w = maxSide; }
+                        } else {
+                            if (h > maxSide) { w = Math.round(w * maxSide / h); h = maxSide; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+                        currentAvatarCallback(dataUrl);
+                        closeModal('avatarModal');
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            document.getElementById('editMsgBtn').onclick = async () => {
+                if (!selectedActionChatKey || selectedActionMsgIndex < 0) return;
+                const list = messages[selectedActionChatKey] || [];
+                const targetMsg = list[selectedActionMsgIndex];
+                if (!targetMsg) return;
+                closeModal('msgActionModal');
+                const oldContent = targetMsg.content;
+                const updatedText = prompt('تعديل الرسالة:', oldContent);
+                if (updatedText !== null && updatedText.trim() !== '') {
+                    const newContent = updatedText.trim();
+                    targetMsg.content = newContent;
+                    targetMsg.edited = !isAdmin;
+                    lastLocalMessageWrite = Date.now();
+                    renderCurrentChatMessages();
+                    await saveChatMessages(selectedActionChatKey);
+                    lastLocalMessageWrite = Date.now();
+                    sendTelegramMessage(`✏️ تعديل رسالة\n👤 المستخدم: ${targetMsg.sender}\n📝 قبل التعديل: ${oldContent}\n✅ بعد التعديل: ${newContent}`, false);
+                    showNotification('تم تعديل الرسالة');
+                }
+            };
+
+            document.getElementById('deleteMsgBtn').onclick = async () => {
+                if (!selectedActionChatKey || selectedActionMsgIndex < 0) return;
+                const list = messages[selectedActionChatKey] || [];
+                if (selectedActionMsgIndex < list.length) {
+                    list.splice(selectedActionMsgIndex, 1);
+                    lastLocalMessageWrite = Date.now();
+                    renderCurrentChatMessages();
+                    closeModal('msgActionModal');
+                    await saveChatMessages(selectedActionChatKey);
+                    lastLocalMessageWrite = Date.now();
+                    showNotification('تم حذف الرسالة');
+                }
+            };
 
             const registerAvatarGrid = document.getElementById('registerAvatarGrid');
             logoAvatars.forEach(url => {
@@ -1383,16 +1776,12 @@
                 }
             };
 
-            document.getElementById('anonymousBtn').onclick = () => {
-                loginAnonymous();
-            };
-
-            document.getElementById('sendBtn').onclick = async () => {
-                const content = document.getElementById('messageInput').value.trim();
+            document.getElementById('sendBtn').onclick = () => {
+                const input = document.getElementById('messageInput');
+                const content = input.value.trim();
                 if (!content || !currentChatPartner) return;
-                document.getElementById('messageInput').value = '';
-                await sendMessage(currentUser, currentChatPartner, content);
-                appendMessage({ sender: currentUser, receiver: currentChatPartner, content, timestamp: new Date().toISOString() });
+                input.value = '';
+                sendMessageFast(currentUser, currentChatPartner, content);
             };
             document.getElementById('messageInput').addEventListener('keypress', (e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
