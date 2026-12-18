@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صارحني | رسائل وأسئلة سرية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at top right, #ede9fe 0%, #f8fafc 45%, #e0f2fe 100%);
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .ltr-input {
+      direction: ltr;
+      text-align: left;
+    }
+    .msg-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .msg-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -10px rgba(109, 40, 217, 0.18);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col min-h-screen">
+
+  <header class="w-full px-4 pt-5 pb-2">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 group cursor-pointer focus:outline-none">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-violet-500/25 group-hover:scale-105 transition">
+          <i data-lucide="message-circle-heart" class="w-5 h-5"></i>
+        </div>
+        <div class="text-right leading-tight">
+          <span class="block font-extrabold text-lg text-slate-900 tracking-tight">صارحني</span>
+          <span class="block text-[11px] text-slate-500 font-medium">رسائل وأسئلة سرية</span>
+        </div>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full px-4 py-6 sm:py-8">
+    <div class="max-w-3xl mx-auto">
+
+      <!-- شاشة التحميل -->
+      <section id="viewLoading" class="glass-card rounded-3xl border border-white/80 shadow-xl p-10 text-center fade-in">
+        <div class="w-12 h-12 mx-auto rounded-full border-4 border-violet-100 border-t-violet-600 animate-spin mb-4"></div>
+        <p class="text-slate-600 font-medium">جاري التحميل...</p>
+      </section>
+
+      <!-- النوع الأول: إنشاء رابط جديد -->
+      <section id="viewCreate" class="hidden fade-in">
+        <div class="max-w-xl mx-auto">
+          <div class="text-center mb-6 sm:mb-8">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-100/90 text-violet-700 text-xs font-bold mb-3">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>رابطك الخاص خلال ثوانٍ</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
+              اصنع رابط <span class="text-transparent bg-clip-text bg-gradient-to-l from-violet-600 to-indigo-600">صارحني</span> الخاص بك
+            </h1>
+            <p class="text-slate-600 text-sm sm:text-base mt-2">
+              اكتب اسمك ليصنع لك رابط قصير وفريد، وأي شخص يفتحه يمكنه إرسال رسالة أو سؤال سري لك مباشرة.
+            </p>
+          </div>
+
+          <div class="glass-card rounded-3xl border border-white/90 shadow-xl shadow-slate-200/60 p-5 sm:p-7">
+            <form id="createForm" class="space-y-5" novalidate>
+              <div>
+                <label for="creatorName" class="block text-sm font-bold text-slate-800 mb-2">
+                  اسمك أو لقبك <span class="text-rose-500">*</span>
+                </label>
+                <div class="relative">
+                  <i data-lucide="user" class="w-5 h-5 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input
+                    id="creatorName"
+                    type="text"
+                    maxlength="30"
+                    placeholder="مثال: S4 أو عمر"
+                    class="w-full pr-11 pl-4 py-3 rounded-2xl border border-slate-200 bg-white focus:border-violet-500 focus:ring-4 focus:ring-violet-100 outline-none text-slate-900 font-medium transition"
+                    required
+                  />
+                </div>
+                <p id="nameError" class="hidden text-xs text-rose-600 font-semibold mt-1.5"></p>
+              </div>
+
+              <!-- ربط بوت تليجرام (اختياري) -->
+              <div class="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+                <button
+                  id="toggleCreateTelegram"
+                  type="button"
+                  class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-right hover:bg-slate-100/80 transition cursor-pointer"
+                >
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+                      <i data-lucide="send" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <div class="text-sm font-bold text-slate-800">ربط بوت تليجرام <span class="text-xs font-medium text-slate-500">(اختياري)</span></div>
+                      <div class="text-xs text-slate-500">استلم الرسائل على تليجرام وعلى الموقع معاً</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span id="createTgBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">غير مفعل</span>
+                    <i id="createTgChevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-500 transition-transform"></i>
+                  </div>
+                </button>
+
+                <div id="createTelegramPanel" class="hidden px-4 pb-4 pt-2 space-y-3.5 border-t border-slate-200/80 bg-white/70">
+                  <div>
+                    <label for="createBotToken" class="block text-xs font-bold text-slate-700 mb-1">
+                      Telegram Bot API Token
+                    </label>
+                    <input
+                      id="createBotToken"
+                      type="text"
+                      placeholder="123456789:AAHxyz..."
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-sky-500 focus:ring-4 focus:ring-sky-100 outline-none text-sm font-mono ltr-input"
+                    />
+                    <p class="text-[11px] text-slate-500 mt-1">تحصل عليه من <span class="font-mono font-semibold">@BotFather</span></p>
+                  </div>
+
+                  <div>
+                    <label for="createChatId" class="block text-xs font-bold text-slate-700 mb-1">
+                      Chat ID
+                    </label>
+                    <input
+                      id="createChatId"
+                      type="text"
+                      placeholder="123456789"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-sky-500 focus:ring-4 focus:ring-sky-100 outline-none text-sm font-mono ltr-input"
+                    />
+                    <p class="text-[11px] text-slate-500 mt-1">تحصل عليه من <span class="font-mono font-semibold">@userinfobot</span> وتأكد من الضغط على Start لبوتك.</p>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                id="createSubmitBtn"
+                type="submit"
+                class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-l from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-bold text-base shadow-lg shadow-violet-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <i data-lucide="link-2" class="w-5 h-5"></i>
+                <span>صنع الرابط الخاص بي</span>
+              </button>
+            </form>
+
+            <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-3 text-xs text-slate-500">
+              <button id="openRestoreModalBtn" type="button" class="text-violet-700 font-bold hover:underline inline-flex items-center gap-1 cursor-pointer">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <span>لديك رابط سابق؟ استرجع صندوق رسائلك</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- النوع الثاني: صندوق استلام الرسائل -->
+      <section id="viewInbox" class="hidden fade-in space-y-5">
+        <div class="glass-card rounded-3xl border border-white/90 shadow-xl shadow-slate-200/50 p-5 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+            <div class="flex items-center gap-3.5">
+              <div id="ownerAvatar" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white font-extrabold text-xl flex items-center justify-center shadow-md">
+                ص
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">صندوق رسائل <span id="ownerNameDisplay"></span></h1>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700">حسابك</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">هذه الصفحة مخصصة لك فقط لعرض الرسائل المرسلة إلى رابطك.</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="openSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+                <span>إعدادات تليجرام والحساب</span>
+              </button>
+              <button id="logoutBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/60 transition cursor-pointer">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>خروج</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-gradient-to-l from-violet-50 to-indigo-50 border border-violet-200/70 p-4">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-violet-900 flex items-center gap-1.5">
+                <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
+                <span>رابطك الخاص لاستلام الرسائل السرية</span>
+              </span>
+              <span id="ownerTgChip" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">
+                تليجرام غير مربوط
+              </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="shareUrlInput"
+                type="text"
+                readonly
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-violet-200 bg-white text-xs sm:text-sm font-mono text-slate-700 ltr-input outline-none"
+              />
+              <button id="copyUrlBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer shrink-0">
+                <i data-lucide="copy" class="w-4 h-4"></i>
+                <span>نسخ الرابط</span>
+              </button>
+            </div>
+
+            <div class="mt-3 flex items-center justify-end text-xs">
+              <button id="copyRecoveryBtn" type="button" class="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 font-semibold cursor-pointer">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <span>نسخ كود الاسترداد</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- قائمة الرسائل -->
+        <div class="glass-card rounded-3xl border border-white/90 shadow-xl shadow-slate-200/50 p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-extrabold text-slate-900">الرسائل المستلمة</h2>
+              <span id="totalMsgCount" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-violet-600 text-white">0</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl" role="tablist">
+              <button data-filter="all" type="button" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-violet-700 shadow-sm cursor-pointer">
+                الكل (<span id="countAll">0</span>)
+              </button>
+              <button data-filter="unread" type="button" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
+                غير مقروءة (<span id="countUnread">0</span>)
+              </button>
+              <button data-filter="read" type="button" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
+                مقروءة (<span id="countRead">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <div id="emptyMessagesState" class="text-center py-12 px-4">
+            <div class="w-16 h-16 mx-auto rounded-3xl bg-violet-50 text-violet-500 flex items-center justify-center mb-4">
+              <i data-lucide="inbox" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">لا توجد رسائل حتى الآن</h3>
+            <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
+              انسخ رابطك وشاركه، وستظهر كل رسالة أو سؤال هنا فوراً (وفي تليجرام إن كان مربوطاً).
+            </p>
+          </div>
+
+          <div id="messagesList" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- صفحة إرسال رسالة -->
+      <section id="viewSend" class="hidden fade-in">
+        <div class="max-w-xl mx-auto">
+          <div id="sendNotFound" class="hidden glass-card rounded-3xl border border-white/90 shadow-xl p-8 text-center">
+            <div class="w-16 h-16 mx-auto rounded-3xl bg-rose-50 text-rose-500 flex items-center justify-center mb-4">
+              <i data-lucide="user-x" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-xl font-extrabold text-slate-900">هذا الرابط غير موجود</h2>
+            <p class="text-sm text-slate-500 mt-2">تأكد من صحة الرابط أو اصنع رابط صارحني الخاص بك الآن.</p>
+            <button id="notFoundCreateBtn" type="button" class="mt-5 inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm shadow-md transition cursor-pointer">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>اصنع رابطك الخاص</span>
+            </button>
+          </div>
+
+          <div id="sendCard" class="glass-card rounded-3xl border border-white/90 shadow-xl shadow-slate-200/60 p-5 sm:p-7">
+            <div class="text-center mb-6">
+              <div id="recipientAvatar" class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-lg shadow-violet-500/25 mb-3">
+                ؟
+              </div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                أرسل رسالة سرية إلى <span id="recipientNameDisplay" class="text-violet-700"></span>
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1.5 flex items-center justify-center gap-1.5">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <span>هويتك مجهولة تماماً ولن يعرف من أرسل الرسالة</span>
+              </p>
+            </div>
+
+            <form id="sendForm" class="space-y-4">
+              <div>
+                <textarea
+                  id="messageInput"
+                  rows="5"
+                  maxlength="1000"
+                  placeholder="اكتب رسالتك أو سؤالك الصريح هنا..."
+                  class="w-full p-4 rounded-2xl border border-slate-200 bg-white focus:border-violet-500 focus:ring-4 focus:ring-violet-100 outline-none text-slate-800 text-sm sm:text-base resize-none leading-relaxed transition"
+                  required
+                ></textarea>
+                <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1.5 px-1">
+                  <span id="sendError" class="text-rose-600 font-bold"></span>
+                  <span><span id="charCount">0</span> / 1000</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="prompt-chip text-xs px-3 py-1.5 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold border border-violet-100 transition cursor-pointer">
+                  أكثر شيء يعجبك في شخصيتي؟
+                </button>
+                <button type="button" class="prompt-chip text-xs px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold border border-sky-100 transition cursor-pointer">
+                  نصيحة صادقة لي؟
+                </button>
+                <button type="button" class="prompt-chip text-xs px-3 py-1.5 rounded-full bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-700 font-semibold border border-fuchsia-100 transition cursor-pointer">
+                  موقف لن تنساه معي؟
+                </button>
+              </div>
+
+              <button
+                id="sendSubmitBtn"
+                type="submit"
+                class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-l from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-bold text-base shadow-lg shadow-violet-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <i data-lucide="send" class="w-5 h-5"></i>
+                <span>إرسال الرسالة بسرية</span>
+              </button>
+            </form>
+          </div>
+
+          <div id="sendSuccess" class="hidden glass-card rounded-3xl border border-white/90 shadow-xl p-8 text-center fade-in">
+            <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
+              <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900">تم إرسال رسالتك بنجاح!</h2>
+            <p class="text-sm text-slate-600 mt-2">
+              وصلت رسالتك بسرية تامة إلى <strong id="successRecipientName"></strong>.
+            </p>
+            <div class="mt-6 flex flex-col sm:flex-row gap-2.5 justify-center">
+              <button id="sendAnotherBtn" type="button" class="px-5 py-3 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm transition cursor-pointer">
+                إرسال رسالة أخرى
+              </button>
+              <button id="createOwnAfterSendBtn" type="button" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition cursor-pointer">
+                اصنع رابطك الخاص
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- مودال إعدادات الحساب وتليجرام -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 fade-in max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-violet-600"></i>
+          <span>إعدادات الحساب وتليجرام</span>
+        </h3>
+        <button data-close-modal="settingsModal" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="settingsForm" class="space-y-4">
+        <div>
+          <label for="editNameInput" class="block text-xs font-bold text-slate-700 mb-1">اسمك المعروض</label>
+          <input id="editNameInput" type="text" maxlength="30" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-4 focus:ring-violet-100 outline-none text-sm font-medium" required />
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/70 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="send" class="w-4 h-4 text-sky-600"></i>
+              <span>إرسال نسخة لتليجرام</span>
+            </span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="editTgEnabled" type="checkbox" class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-600"></div>
+            </label>
+          </div>
+          <p class="text-[11px] text-slate-600">تبقى جميع الرسائل محفوظة في صندوق الموقع أيضاً.</p>
+
+          <div>
+            <label for="editBotToken" class="block text-xs font-bold text-slate-700 mb-1">Bot API Token</label>
+            <input id="editBotToken" type="text" placeholder="123456789:AAHxyz..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono ltr-input outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label for="editChatId" class="block text-xs font-bold text-slate-700 mb-1">Chat ID</label>
+            <input id="editChatId" type="text" placeholder="123456789" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono ltr-input outline-none focus:border-sky-500" />
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-violet-600"></i>
+            <span>كود الاسترداد</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="recoveryCodeBox" type="text" readonly class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono ltr-input text-slate-700" />
+            <button id="modalCopyRecoveryBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-900 cursor-pointer">
+              نسخ
+            </button>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm transition cursor-pointer">
+            حفظ الإعدادات
+          </button>
+          <button data-close-modal="settingsModal" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- مودال استرجاع حساب بكود الاسترداد -->
+  <div id="restoreModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="key-round" class="w-5 h-5 text-violet-600"></i>
+          <span>استرجاع صندوق رسائلك</span>
+        </h3>
+        <button data-close-modal="restoreModal" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+        أدخل كود الاسترداد الخاص بحسابك (مثال: <span class="font-mono font-semibold">S4:a9K3m</span>) لفتح رسائلك على هذا الجهاز.
+      </p>
+      <form id="restoreForm" class="space-y-3">
+        <input id="restoreCodeInput" type="text" placeholder="S4:a9K3m" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono ltr-input focus:border-violet-500 focus:ring-4 focus:ring-violet-100 outline-none" required />
+        <p id="restoreError" class="hidden text-xs text-rose-600 font-bold"></p>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm cursor-pointer">
+            فتح صندوق الرسائل
+          </button>
+          <button data-close-modal="restoreModal" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- مودال تأكيد عام -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 fade-in text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900">تأكيد</h3>
+      <p id="confirmDesc" class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+      <div class="flex gap-2 mt-5">
+        <button id="confirmYesBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer">
+          نعم، تأكيد
+        </button>
+        <button data-close-modal="confirmModal" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer">
+          إلغاء
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 items-center pointer-events-none px-4 w-full max-w-md"></div>
+
+  <script>
+    const BASE_URL = "https://onlyomar46441-creator.github.io/Color/MSG.html";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB4j70HEZlsSG8XSiwNdUu1t16K85HyOi4",
+      authDomain: "sarhne-446e3.firebaseapp.com",
+      databaseURL: "https://sarhne-446e3-default-rtdb.firebaseio.com",
+      projectId: "sarhne-446e3",
+      storageBucket: "sarhne-446e3.firebasestorage.app",
+      messagingSenderId: "181386831502",
+      appId: "1:181386831502:web:b03dfe51c7fecde801cbdf",
+      measurementId: "G-CSCQX34M45"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const STORAGE_KEY = "sarahni_owner_account_v2";
+    let currentAccount = null;
+    let currentProfile = null;
+    let currentMessages = [];
+    let currentFilter = "all";
+    let messagesListenerRef = null;
+    let timeRefreshInterval = null;
+    let activeRecipientId = null;
+    let activeRecipientProfile = null;
+    let pendingConfirmCallback = null;
+
+    /* أدوات التخزين والنسخ والإشعارات */
+    function safeGetStorage(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeSetStorage(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) {}
+    }
+    function safeRemoveStorage(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    function loadSavedAccount() {
+      const raw = safeGetStorage(STORAGE_KEY);
+      if (!raw) return null;
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.userId && parsed.ownerKey) return parsed;
+      } catch (e) {}
+      return null;
+    }
+
+    function saveAccount(acc) {
+      currentAccount = acc;
+      safeSetStorage(STORAGE_KEY, JSON.stringify(acc));
+    }
+
+    function generateShortCode(length = 5) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+      let result = "";
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint32Array(length);
+        window.crypto.getRandomValues(arr);
+        for (let i = 0; i < length; i++) result += chars[arr[i] % chars.length];
+      } else {
+        for (let i = 0; i < length; i++) result += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return result;
+    }
+
+    function sanitizeId(name) {
+      // يبقي الحروف الإنجليزية والعربية والأرقام فقط ويمنع الرموز الممنوعة في مفاتيح Firebase
+      const cleaned = (name || "")
+        .trim()
+        .replace(/\s+/g, "-")
+        .replace(/[.#$\[\]\/?&=:%\\]+/g, "")
+        .slice(0, 20);
+      return cleaned || generateShortCode(3);
+    }
+
+    async function generateUniqueShortUserId(name) {
+      const base = sanitizeId(name);
+      const firstSnap = await db.ref(`publicProfiles/${base}`).once("value");
+      if (!firstSnap.exists()) return base;
+
+      for (let i = 2; i <= 99; i++) {
+        const candidate = `${base}${i}`;
+        const snap = await db.ref(`publicProfiles/${candidate}`).once("value");
+        if (!snap.exists()) return candidate;
+      }
+      return `${base}-${generateShortCode(3)}`;
+    }
+
+    function buildShareUrl(userId) {
+      return `${BASE_URL}?${encodeURIComponent(userId)}`;
+    }
+
+    function pluralAr(n, one, two, few, many) {
+      if (n === 1) return one;
+      if (n === 2) return two;
+      if (n >= 3 && n <= 10) return `${n} ${few}`;
+      return `${n} ${many}`;
+    }
+
+    function formatArabicTime(timestamp) {
+      if (!timestamp) return "";
+      let remaining = Math.floor((Date.now() - Number(timestamp)) / 1000);
+      if (remaining < 60) return "الآن";
+
+      const MINUTE = 60;
+      const HOUR = 60 * MINUTE;
+      const DAY = 24 * HOUR;
+      const MONTH = 30 * DAY;
+      const YEAR = 365 * DAY;
+
+      const years = Math.floor(remaining / YEAR);
+      remaining %= YEAR;
+
+      const months = Math.floor(remaining / MONTH);
+      remaining %= MONTH;
+
+      const days = Math.floor(remaining / DAY);
+      remaining %= DAY;
+
+      const hours = Math.floor(remaining / HOUR);
+      remaining %= HOUR;
+
+      const minutes = Math.floor(remaining / MINUTE);
+
+      const parts = [];
+      if (years > 0) parts.push(pluralAr(years, "سنة", "سنتين", "سنوات", "سنة"));
+      if (months > 0) parts.push(pluralAr(months, "شهر", "شهرين", "شهور", "شهر"));
+      if (days > 0) parts.push(pluralAr(days, "يوم", "يومين", "أيام", "يوم"));
+      if (hours > 0) parts.push(pluralAr(hours, "ساعة", "ساعتين", "ساعات", "ساعة"));
+      if (minutes > 0) parts.push(pluralAr(minutes, "دقيقة", "دقيقتين", "دقائق", "دقيقة"));
+
+      return "منذ " + parts.join(" و ");
+    }
+
+    function copyText(text, successMsg = "تم النسخ بنجاح") {
+      const fallback = () => {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast(successMsg, "success");
+        } catch (e) {
+          showToast("تعذر النسخ تلقائياً", "error");
+        }
+        document.body.removeChild(ta);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg, "success"), fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const colors = {
+        success: "bg-emerald-600 text-white",
+        error: "bg-rose-600 text-white",
+        info: "bg-slate-900 text-white"
+      };
+      const toast = document.createElement("div");
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold fade-in ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    function openModal(id) {
+      document.getElementById(id)?.classList.remove("hidden");
+      refreshIcons();
+    }
+    function closeModal(id) {
+      document.getElementById(id)?.classList.add("hidden");
+    }
+
+    function showConfirm(title, desc, onConfirm) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmDesc").textContent = desc;
+      pendingConfirmCallback = onConfirm;
+      openModal("confirmModal");
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function showView(viewId) {
+      ["viewLoading", "viewCreate", "viewInbox", "viewSend"].forEach(id => {
+        document.getElementById(id)?.classList.toggle("hidden", id !== viewId);
+      });
+      refreshIcons();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* Firebase Realtime Database */
+    async function dbCreateUser(userId, ownerKey, profile) {
+      const publicData = {
+        name: profile.name,
+        telegramEnabled: Boolean(profile.telegramEnabled && profile.botToken && profile.chatId),
+        botToken: profile.telegramEnabled ? profile.botToken : "",
+        chatId: profile.telegramEnabled ? profile.chatId : "",
+        createdAt: Date.now()
+      };
+      await db.ref(`publicProfiles/${userId}`).set(publicData);
+      await db.ref(`owners/${userId}`).set({ ownerKey, createdAt: publicData.createdAt });
+      return publicData;
+    }
+
+    async function dbGetPublicProfile(userId) {
+      const snap = await db.ref(`publicProfiles/${userId}`).once("value");
+      return snap.exists() ? snap.val() : null;
+    }
+
+    async function dbGetOwnerKey(userId) {
+      const snap = await db.ref(`owners/${userId}/ownerKey`).once("value");
+      return snap.exists() ? snap.val() : null;
+    }
+
+    async function dbVerifyOwner(userId, ownerKey) {
+      const savedKey = await dbGetOwnerKey(userId);
+      return Boolean(savedKey && savedKey === ownerKey);
+    }
+
+    async function dbUpdateProfile(userId, ownerKey, updates) {
+      const valid = await dbVerifyOwner(userId, ownerKey);
+      if (!valid) throw new Error("UNAUTHORIZED");
+      await db.ref(`publicProfiles/${userId}`).update(updates);
+    }
+
+    async function dbSendMessage(userId, text) {
+      const payload = { text, createdAt: Date.now(), read: false };
+      await db.ref(`messages/${userId}`).push(payload);
+    }
+
+    function dbSubscribeMessages(userId, onChange) {
+      if (messagesListenerRef) {
+        messagesListenerRef.off();
+        messagesListenerRef = null;
+      }
+      messagesListenerRef = db.ref(`messages/${userId}`);
+      messagesListenerRef.on("value", snap => {
+        const val = snap.val() || {};
+        const list = Object.entries(val).map(([id, item]) => ({
+          id,
+          text: item.text || "",
+          createdAt: item.createdAt || 0,
+          read: Boolean(item.read)
+        }));
+        list.sort((a, b) => b.createdAt - a.createdAt);
+        onChange(list);
+      });
+    }
+
+    async function dbToggleMessageRead(userId, msgId, read) {
+      await db.ref(`messages/${userId}/${msgId}/read`).set(Boolean(read));
+    }
+
+    async function dbDeleteMessage(userId, msgId) {
+      await db.ref(`messages/${userId}/${msgId}`).remove();
+    }
+
+    async function sendToTelegram(botToken, chatId, text) {
+      const url = `https://api.telegram.org/bot${encodeURIComponent(botToken.trim())}/sendMessage`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId.trim(), text })
+      });
+      if (!res.ok) throw new Error("TELEGRAM_ERROR");
+      return true;
+    }
+
+    /* صندوق استلام الرسائل */
+    async function enterInboxView() {
+      showView("viewLoading");
+      try {
+        const profile = await dbGetPublicProfile(currentAccount.userId);
+        if (!profile) {
+          safeRemoveStorage(STORAGE_KEY);
+          currentAccount = null;
+          showView("viewCreate");
+          return;
+        }
+        currentProfile = profile;
+        renderInboxHeader();
+        dbSubscribeMessages(currentAccount.userId, list => {
+          currentMessages = list;
+          renderMessagesList();
+        });
+
+        if (timeRefreshInterval) clearInterval(timeRefreshInterval);
+        timeRefreshInterval = setInterval(() => {
+          if (!document.getElementById("viewInbox").classList.contains("hidden")) {
+            renderMessagesList();
+          }
+        }, 30000);
+
+        showView("viewInbox");
+      } catch (err) {
+        console.error(err);
+        showToast("حدث خطأ أثناء تحميل الرسائل", "error");
+        showView("viewCreate");
+      }
+    }
+
+    function renderInboxHeader() {
+      const name = currentProfile?.name || currentAccount?.name || "مستخدم";
+      document.getElementById("ownerNameDisplay").textContent = name;
+      document.getElementById("ownerAvatar").textContent = name.trim().charAt(0).toUpperCase() || "ص";
+      document.getElementById("shareUrlInput").value = buildShareUrl(currentAccount.userId);
+
+      const tgChip = document.getElementById("ownerTgChip");
+      const tgOn = Boolean(currentProfile?.telegramEnabled && currentProfile?.botToken && currentProfile?.chatId);
+      if (tgOn) {
+        tgChip.textContent = "تليجرام مربوط";
+        tgChip.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200";
+      } else {
+        tgChip.textContent = "تليجرام غير مربوط";
+        tgChip.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200";
+      }
+    }
+
+    function renderMessagesList() {
+      const total = currentMessages.length;
+      const unread = currentMessages.filter(m => !m.read).length;
+      const read = total - unread;
+
+      document.getElementById("totalMsgCount").textContent = total;
+      document.getElementById("countAll").textContent = total;
+      document.getElementById("countUnread").textContent = unread;
+      document.getElementById("countRead").textContent = read;
+
+      document.querySelectorAll(".filter-tab").forEach(btn => {
+        const isActive = btn.getAttribute("data-filter") === currentFilter;
+        btn.className = isActive
+          ? "filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-violet-700 shadow-sm cursor-pointer"
+          : "filter-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer";
+      });
+
+      const filtered = currentMessages.filter(m => {
+        if (currentFilter === "unread") return !m.read;
+        if (currentFilter === "read") return m.read;
+        return true;
+      });
+
+      const emptyState = document.getElementById("emptyMessagesState");
+      const container = document.getElementById("messagesList");
+      container.innerHTML = "";
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+
+      filtered.forEach(msg => {
+        const card = document.createElement("article");
+        card.className = `msg-card rounded-2xl border p-4 sm:p-5 ${
+          msg.read ? "bg-white border-slate-200/80" : "bg-violet-50/60 border-violet-200 shadow-sm"
+        }`;
+
+        const topRow = document.createElement("div");
+        topRow.className = "flex items-center justify-between gap-2 mb-2.5";
+
+        const meta = document.createElement("div");
+        meta.className = "flex items-center gap-2 flex-wrap";
+
+        const badge = document.createElement("span");
+        badge.className = msg.read
+          ? "text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500"
+          : "text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-600 text-white";
+        badge.textContent = msg.read ? "مقروءة" : "جديدة";
+
+        const time = document.createElement("span");
+        time.className = "text-[11px] text-slate-500 font-medium";
+        time.textContent = formatArabicTime(msg.createdAt);
+
+        meta.appendChild(badge);
+        meta.appendChild(time);
+
+        const actions = document.createElement("div");
+        actions.className = "flex items-center gap-1 shrink-0";
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-violet-700 transition cursor-pointer";
+        toggleBtn.title = msg.read ? "تحديد كغير مقروءة" : "تحديد كمقروءة";
+        toggleBtn.innerHTML = `<i data-lucide="${msg.read ? "mail" : "check-check"}" class="w-4 h-4"></i>`;
+        toggleBtn.addEventListener("click", () => dbToggleMessageRead(currentAccount.userId, msg.id, !msg.read));
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-slate-800 transition cursor-pointer";
+        copyBtn.title = "نسخ الرسالة";
+        copyBtn.innerHTML = `<i data-lucide="copy" class="w-4 h-4"></i>`;
+        copyBtn.addEventListener("click", () => copyText(msg.text, "تم نسخ نص الرسالة"));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer";
+        delBtn.title = "حذف الرسالة";
+        delBtn.innerHTML = `<i data-lucide="trash-2" class="w-4 h-4"></i>`;
+        delBtn.addEventListener("click", () => {
+          showConfirm("حذف الرسالة", "هل أنت متأكد من حذف هذه الرسالة نهائياً؟", async () => {
+            await dbDeleteMessage(currentAccount.userId, msg.id);
+            showToast("تم حذف الرسالة", "info");
+          });
+        });
+
+        actions.appendChild(toggleBtn);
+        actions.appendChild(copyBtn);
+        actions.appendChild(delBtn);
+
+        topRow.appendChild(meta);
+        topRow.appendChild(actions);
+
+        const body = document.createElement("p");
+        body.className = "text-slate-800 text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words font-medium";
+        body.textContent = msg.text;
+
+        card.appendChild(topRow);
+        card.appendChild(body);
+        container.appendChild(card);
+      });
+
+      refreshIcons();
+    }
+
+    /* صفحة الإرسال */
+    async function enterSendView(userId) {
+      activeRecipientId = userId;
+      showView("viewLoading");
+
+      document.getElementById("sendSuccess").classList.add("hidden");
+      document.getElementById("sendNotFound").classList.add("hidden");
+      document.getElementById("sendCard").classList.add("hidden");
+      document.getElementById("messageInput").value = "";
+      document.getElementById("charCount").textContent = "0";
+      document.getElementById("sendError").textContent = "";
+
+      try {
+        const profile = await dbGetPublicProfile(userId);
+        if (!profile) {
+          document.getElementById("sendNotFound").classList.remove("hidden");
+          showView("viewSend");
+          return;
+        }
+        activeRecipientProfile = profile;
+        document.getElementById("recipientNameDisplay").textContent = profile.name;
+        document.getElementById("recipientAvatar").textContent = (profile.name || "؟").trim().charAt(0).toUpperCase();
+        document.getElementById("sendCard").classList.remove("hidden");
+        showView("viewSend");
+      } catch (err) {
+        console.error(err);
+        document.getElementById("sendNotFound").classList.remove("hidden");
+        showView("viewSend");
+      }
+    }
+
+    /* الأحداث */
+    function bindEvents() {
+      document.querySelectorAll("[data-close-modal]").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
+      });
+      document.querySelectorAll(".fixed.inset-0").forEach(overlay => {
+        overlay.addEventListener("click", e => {
+          if (e.target === overlay) closeModal(overlay.id);
+        });
+      });
+
+      document.getElementById("confirmYesBtn").addEventListener("click", async () => {
+        closeModal("confirmModal");
+        if (typeof pendingConfirmCallback === "function") {
+          const fn = pendingConfirmCallback;
+          pendingConfirmCallback = null;
+          await fn();
+        }
+      });
+
+      document.getElementById("brandHomeBtn").addEventListener("click", () => {
+        if (currentAccount) enterInboxView();
+        else showView("viewCreate");
+      });
+
+      document.getElementById("toggleCreateTelegram").addEventListener("click", () => {
+        const panel = document.getElementById("createTelegramPanel");
+        const chevron = document.getElementById("createTgChevron");
+        const isHidden = panel.classList.toggle("hidden");
+        chevron.style.transform = isHidden ? "rotate(0deg)" : "rotate(180deg)";
+      });
+
+      const updateCreateTgBadge = () => {
+        const tok = document.getElementById("createBotToken").value.trim();
+        const cid = document.getElementById("createChatId").value.trim();
+        const badge = document.getElementById("createTgBadge");
+        if (tok && cid) {
+          badge.textContent = "جاهز للربط";
+          badge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700";
+        } else {
+          badge.textContent = "غير مفعل";
+          badge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600";
+        }
+      };
+      document.getElementById("createBotToken").addEventListener("input", updateCreateTgBadge);
+      document.getElementById("createChatId").addEventListener("input", updateCreateTgBadge);
+
+      document.getElementById("createForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const nameInput = document.getElementById("creatorName");
+        const nameError = document.getElementById("nameError");
+        const name = nameInput.value.trim();
+
+        if (name.length < 1) {
+          nameError.textContent = "من فضلك اكتب اسمك.";
+          nameError.classList.remove("hidden");
+          nameInput.focus();
+          return;
+        }
+        nameError.classList.add("hidden");
+
+        const botToken = document.getElementById("createBotToken").value.trim();
+        const chatId = document.getElementById("createChatId").value.trim();
+        const telegramEnabled = Boolean(botToken && chatId);
+
+        if ((botToken && !chatId) || (!botToken && chatId)) {
+          showToast("لربط تليجرام يجب إدخال Bot Token و Chat ID معاً", "error");
+          document.getElementById("createTelegramPanel").classList.remove("hidden");
+          return;
+        }
+
+        const btn = document.getElementById("createSubmitBtn");
+        btn.disabled = true;
+        btn.classList.add("opacity-75");
+
+        try {
+          const userId = await generateUniqueShortUserId(name);
+          const ownerKey = generateShortCode(5);
+          const profile = await dbCreateUser(userId, ownerKey, {
+            name,
+            botToken,
+            chatId,
+            telegramEnabled
+          });
+          saveAccount({ userId, ownerKey, name: profile.name });
+          showToast("تم صنع رابطك الخاص بنجاح", "success");
+          await enterInboxView();
+        } catch (err) {
+          console.error(err);
+          showToast("تعذر إنشاء الرابط، حاول مرة أخرى", "error");
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove("opacity-75");
+        }
+      });
+
+      document.getElementById("copyUrlBtn").addEventListener("click", () => {
+        copyText(document.getElementById("shareUrlInput").value, "تم نسخ رابطك الخاص");
+      });
+
+      document.getElementById("copyRecoveryBtn").addEventListener("click", () => {
+        if (!currentAccount) return;
+        copyText(`${currentAccount.userId}:${currentAccount.ownerKey}`, "تم نسخ كود الاسترداد");
+      });
+
+      document.querySelectorAll(".filter-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentFilter = btn.getAttribute("data-filter");
+          renderMessagesList();
+        });
+      });
+
+      document.getElementById("openSettingsBtn").addEventListener("click", () => {
+        document.getElementById("editNameInput").value = currentProfile?.name || "";
+        document.getElementById("editTgEnabled").checked = Boolean(currentProfile?.telegramEnabled);
+        document.getElementById("editBotToken").value = currentProfile?.botToken || "";
+        document.getElementById("editChatId").value = currentProfile?.chatId || "";
+        document.getElementById("recoveryCodeBox").value = `${currentAccount.userId}:${currentAccount.ownerKey}`;
+        openModal("settingsModal");
+      });
+
+      document.getElementById("modalCopyRecoveryBtn").addEventListener("click", () => {
+        copyText(document.getElementById("recoveryCodeBox").value, "تم نسخ كود الاسترداد");
+      });
+
+      document.getElementById("settingsForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const newName = document.getElementById("editNameInput").value.trim();
+        const tgEnabled = document.getElementById("editTgEnabled").checked;
+        const botToken = document.getElementById("editBotToken").value.trim();
+        const chatId = document.getElementById("editChatId").value.trim();
+
+        if (!newName) {
+          showToast("اكتب اسماً صحيحاً", "error");
+          return;
+        }
+        if (tgEnabled && (!botToken || !chatId)) {
+          showToast("أدخل Bot Token و Chat ID لتفعيل تليجرام", "error");
+          return;
+        }
+
+        try {
+          const updates = {
+            name: newName,
+            telegramEnabled: tgEnabled,
+            botToken: tgEnabled ? botToken : "",
+            chatId: tgEnabled ? chatId : ""
+          };
+          await dbUpdateProfile(currentAccount.userId, currentAccount.ownerKey, updates);
+          currentProfile = { ...currentProfile, ...updates };
+          saveAccount({ ...currentAccount, name: newName });
+          renderInboxHeader();
+          closeModal("settingsModal");
+          showToast("تم حفظ الإعدادات بنجاح", "success");
+        } catch (err) {
+          console.error(err);
+          showToast("تعذر حفظ الإعدادات", "error");
+        }
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        showConfirm(
+          "تسجيل الخروج",
+          "تأكد من نسخ كود الاسترداد قبل الخروج إذا كنت ترغب بالعودة لنفس صندوق الرسائل لاحقاً.",
+          () => {
+            if (messagesListenerRef) {
+              messagesListenerRef.off();
+              messagesListenerRef = null;
+            }
+            if (timeRefreshInterval) {
+              clearInterval(timeRefreshInterval);
+              timeRefreshInterval = null;
+            }
+            safeRemoveStorage(STORAGE_KEY);
+            currentAccount = null;
+            currentProfile = null;
+            currentMessages = [];
+            showView("viewCreate");
+            showToast("تم تسجيل الخروج", "info");
+          }
+        );
+      });
+
+      document.getElementById("openRestoreModalBtn").addEventListener("click", () => {
+        document.getElementById("restoreCodeInput").value = "";
+        document.getElementById("restoreError").classList.add("hidden");
+        openModal("restoreModal");
+      });
+
+      document.getElementById("restoreForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const raw = document.getElementById("restoreCodeInput").value.trim();
+        const errEl = document.getElementById("restoreError");
+        const parts = raw.split(":");
+        if (parts.length !== 2 || !parts[0] || !parts[1]) {
+          errEl.textContent = "صيغة الكود غير صحيحة.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        const [uid, okey] = parts;
+        try {
+          const valid = await dbVerifyOwner(uid, okey);
+          if (!valid) {
+            errEl.textContent = "كود الاسترداد غير صحيح أو الحساب غير موجود.";
+            errEl.classList.remove("hidden");
+            return;
+          }
+          const profile = await dbGetPublicProfile(uid);
+          saveAccount({ userId: uid, ownerKey: okey, name: profile?.name || "مستخدم" });
+          closeModal("restoreModal");
+          showToast("تم استرجاع صندوق رسائلك", "success");
+          await enterInboxView();
+        } catch (err) {
+          errEl.textContent = "حدث خطأ أثناء التحقق.";
+          errEl.classList.remove("hidden");
+        }
+      });
+
+      const msgInput = document.getElementById("messageInput");
+      msgInput.addEventListener("input", () => {
+        document.getElementById("charCount").textContent = msgInput.value.length;
+        document.getElementById("sendError").textContent = "";
+      });
+
+      document.querySelectorAll(".prompt-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          msgInput.value = chip.textContent.trim();
+          document.getElementById("charCount").textContent = msgInput.value.length;
+          msgInput.focus();
+        });
+      });
+
+      document.getElementById("sendForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const text = msgInput.value.trim();
+        const errEl = document.getElementById("sendError");
+        if (!text) {
+          errEl.textContent = "اكتب رسالتك أو سؤالك أولاً.";
+          msgInput.focus();
+          return;
+        }
+
+        const btn = document.getElementById("sendSubmitBtn");
+        btn.disabled = true;
+        btn.classList.add("opacity-75");
+
+        try {
+          await dbSendMessage(activeRecipientId, text);
+
+          if (
+            activeRecipientProfile?.telegramEnabled &&
+            activeRecipientProfile?.botToken &&
+            activeRecipientProfile?.chatId
+          ) {
+            try {
+              const ownerKey = await dbGetOwnerKey(activeRecipientId);
+              const recovery = ownerKey ? `${activeRecipientId}:${ownerKey}` : activeRecipientId;
+              const formatted = `📩 رسالة جديدة:\n\n${text}\n\n🔑 كود الاسترداد: ${recovery}`;
+              await sendToTelegram(activeRecipientProfile.botToken, activeRecipientProfile.chatId, formatted);
+            } catch (tgErr) {
+              console.warn("Telegram error:", tgErr);
+            }
+          }
+
+          document.getElementById("sendCard").classList.add("hidden");
+          document.getElementById("successRecipientName").textContent = activeRecipientProfile?.name || "";
+          document.getElementById("sendSuccess").classList.remove("hidden");
+          showToast("تم إرسال رسالتك بسرية تامة", "success");
+        } catch (err) {
+          console.error(err);
+          errEl.textContent = "تعذر إرسال الرسالة، حاول مرة أخرى.";
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove("opacity-75");
+        }
+      });
+
+      document.getElementById("sendAnotherBtn").addEventListener("click", () => {
+        msgInput.value = "";
+        document.getElementById("charCount").textContent = "0";
+        document.getElementById("sendSuccess").classList.add("hidden");
+        document.getElementById("sendCard").classList.remove("hidden");
+        msgInput.focus();
+      });
+
+      const goCreateOrInbox = () => {
+        if (currentAccount) enterInboxView();
+        else showView("viewCreate");
+      };
+      document.getElementById("createOwnAfterSendBtn").addEventListener("click", goCreateOrInbox);
+      document.getElementById("notFoundCreateBtn").addEventListener("click", goCreateOrInbox);
+    }
+
+    async function boot() {
+      bindEvents();
+      refreshIcons();
+
+      const rawSearch = window.location.search.replace(/^\?/, "");
+      let targetUserId = "";
+      if (rawSearch) {
+        if (rawSearch.includes("=")) {
+          const params = new URLSearchParams(window.location.search);
+          targetUserId = (params.get("to") || params.get("id") || "").trim();
+        } else {
+          targetUserId = decodeURIComponent(rawSearch).trim();
+        }
+      }
+
+      currentAccount = loadSavedAccount();
+
+      if (targetUserId) {
+        await enterSendView(targetUserId);
+        return;
+      }
+
+      if (currentAccount) {
+        await enterInboxView();
+        return;
+      }
+
+      showView("viewCreate");
+    }
+
+    document.addEventListener("DOMContentLoaded", boot);
+  </script>
+</body>
+</html>
