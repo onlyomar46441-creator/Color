@@ -358,6 +358,12 @@
           <input id="editNameInput" type="text" maxlength="30" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-4 focus:ring-violet-100 outline-none text-sm font-medium" required />
         </div>
 
+        <div>
+          <label for="editUserIdInput" class="block text-xs font-bold text-slate-700 mb-1">User ID (المميز للرابط والحساب)</label>
+          <input id="editUserIdInput" type="text" maxlength="25" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-4 focus:ring-violet-100 outline-none text-sm font-mono ltr-input" required />
+          <p id="editUserIdError" class="hidden text-xs text-rose-600 font-bold mt-1"></p>
+        </div>
+
         <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/70 space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
@@ -372,7 +378,7 @@
           <p class="text-[11px] text-slate-600">تبقى جميع الرسائل محفوظة في صندوق الموقع أيضاً.</p>
 
           <div>
-            <label for="editBotToken" class="block text-xs font-bold text-slate-700 mb-1">Bot API Token</label>
+            <label for="editBotToken" class="block text-xs font-bold text-slate-700 mb-1">Bot API</label>
             <input id="editBotToken" type="text" placeholder="123456789:AAHxyz..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono ltr-input outline-none focus:border-sky-500" />
           </div>
           <div>
@@ -381,17 +387,14 @@
           </div>
         </div>
 
-        <!-- كود الاسترداد القابل للتعديل -->
+        <!-- Key (بدون أي قيود على الطول أو الرموز) -->
         <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="recoveryCodeBox" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <i data-lucide="key-round" class="w-3.5 h-3.5 text-violet-600"></i>
-              <span>كود الاسترداد (يمكنك تغييره)</span>
-            </label>
-            <span class="text-[11px] font-mono text-slate-500">ID: <strong id="settingsUserIdLabel"></strong></span>
-          </div>
+          <label for="recoveryCodeBox" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-violet-600"></i>
+            <span>Key</span>
+          </label>
           <div class="flex gap-2">
-            <input id="recoveryCodeBox" type="text" maxlength="32" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono ltr-input text-slate-800 focus:border-violet-500 outline-none" />
+            <input id="recoveryCodeBox" type="text" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono ltr-input text-slate-800 focus:border-violet-500 outline-none" />
             <button id="modalCopyRecoveryBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-900 cursor-pointer shrink-0">
               نسخ
             </button>
@@ -400,7 +403,7 @@
         </div>
 
         <div class="flex gap-2 pt-1">
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm transition cursor-pointer">
+          <button id="saveSettingsBtn" type="submit" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm transition cursor-pointer">
             حفظ الإعدادات
           </button>
           <button data-close-modal="settingsModal" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
@@ -424,7 +427,7 @@
         </button>
       </div>
       <p class="text-xs text-slate-600 mb-4 leading-relaxed">
-        أدخل كود الاسترداد الخاص بحسابك (بصيغة <span class="font-mono font-semibold">userId:الكود</span>) لفتح رسائلك على هذا الجهاز.
+        أدخل <span class="font-mono font-semibold">UserID:Key</span> لفتح رسائلك على هذا الجهاز.
       </p>
       <form id="restoreForm" class="space-y-3">
         <input id="restoreCodeInput" type="text" placeholder="k7P2m:a9K3m" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono ltr-input focus:border-violet-500 focus:ring-4 focus:ring-violet-100 outline-none" required />
@@ -550,7 +553,7 @@
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.userId && parsed.ownerKey) return parsed;
+          if (parsed && parsed.userId && parsed.ownerKey !== undefined) return parsed;
         } catch (e) {}
       }
       return null;
@@ -711,7 +714,6 @@
       return result;
     }
 
-    // توليد User ID فريد تماماً ومستقل عن الاسم (يسمح بتكرار نفس الاسم لأكثر من حساب بدون أي تعارض)
     async function generateUniqueUserId() {
       for (let attempt = 0; attempt < 25; attempt++) {
         const len = attempt < 15 ? 5 : 6;
@@ -869,7 +871,7 @@
 
     async function dbVerifyOwner(userId, ownerKey) {
       const savedKey = await dbGetOwnerKey(userId);
-      return Boolean(savedKey && savedKey === ownerKey);
+      return Boolean(savedKey !== null && savedKey === ownerKey);
     }
 
     async function dbUpdateProfile(userId, ownerKey, updates) {
@@ -884,8 +886,37 @@
       await db.ref(`owners/${userId}/ownerKey`).set(newOwnerKey);
     }
 
+    // نقل الحساب بالكامل عند تغيير User ID إلى ID جديد غير مستخدم
+    async function dbRenameUserId(oldUserId, newUserId, oldOwnerKey, newOwnerKey, updatedProfile) {
+      const valid = await dbVerifyOwner(oldUserId, oldOwnerKey);
+      if (!valid) throw new Error("UNAUTHORIZED");
+
+      const existsSnap = await db.ref(`publicProfiles/${newUserId}`).once("value");
+      if (existsSnap.exists()) {
+        const err = new Error("USER_ID_TAKEN");
+        err.code = "USER_ID_TAKEN";
+        throw err;
+      }
+
+      const oldMsgsSnap = await db.ref(`messages/${oldUserId}`).once("value");
+      const oldMsgs = oldMsgsSnap.exists() ? oldMsgsSnap.val() : null;
+
+      await db.ref(`publicProfiles/${newUserId}`).set(updatedProfile);
+      await db.ref(`owners/${newUserId}`).set({
+        ownerKey: newOwnerKey,
+        createdAt: updatedProfile.createdAt || Date.now()
+      });
+      if (oldMsgs) {
+        await db.ref(`messages/${newUserId}`).set(oldMsgs);
+      }
+
+      // حذف البيانات القديمة بأمان
+      try { await db.ref(`messages/${oldUserId}`).remove(); } catch (e) {}
+      try { await db.ref(`publicProfiles/${oldUserId}`).remove(); } catch (e) {}
+      try { await db.ref(`owners/${oldUserId}`).remove(); } catch (e) {}
+    }
+
     async function dbDeleteAccount(userId) {
-      // حذف الرسائل والبروفايل العام أولاً ثم محاولة حذف owners بدون تعطيل الخروج للرئيسية
       try { await db.ref(`messages/${userId}`).remove(); } catch (e) {}
       try { await db.ref(`publicProfiles/${userId}`).remove(); } catch (e) {}
       try { await db.ref(`owners/${userId}`).remove(); } catch (e) {}
@@ -1145,10 +1176,10 @@
           return;
         }
         activeRecipientProfile = profile;
-        activeRecipientOwnerKey = ownerKey || "";
+        activeRecipientOwnerKey = ownerKey !== null ? ownerKey : "";
 
         const displayName = profile.name || userId;
-        const recovery = activeRecipientOwnerKey ? `${userId}:${activeRecipientOwnerKey}` : userId;
+        const recovery = `${userId}:${activeRecipientOwnerKey}`;
         activeMaxMessageLength = calculateMaxMessageLength(displayName, recovery);
 
         const msgInput = document.getElementById("messageInput");
@@ -1233,7 +1264,7 @@
         }
       });
 
-      // إنشاء حساب جديد (يقبل تكرار نفس الاسم مع User ID فريد تماماً لكل حساب)
+      // إنشاء حساب جديد
       document.getElementById("createForm").addEventListener("submit", async e => {
         e.preventDefault();
         const nameInput = document.getElementById("creatorName");
@@ -1285,77 +1316,128 @@
         });
       });
 
-      // إعدادات الحساب وتليجرام وتغيير كود الاسترداد
+      // إعدادات الحساب: الاسم + User ID + تليجرام + Key
+      const userIdInput = document.getElementById("editUserIdInput");
+      const userIdErrEl = document.getElementById("editUserIdError");
       const recoveryInput = document.getElementById("recoveryCodeBox");
-      recoveryInput.addEventListener("input", () => {
-        const cleanVal = recoveryInput.value.trim();
-        document.getElementById("fullRecoveryPreview").textContent =
-          currentAccount ? `${currentAccount.userId}:${cleanVal || "..."}` : "";
+
+      const updateRecoveryPreview = () => {
+        const uidVal = userIdInput.value.trim() || (currentAccount ? currentAccount.userId : "");
+        const keyVal = recoveryInput.value;
+        document.getElementById("fullRecoveryPreview").textContent = `${uidVal}:${keyVal}`;
+      };
+
+      userIdInput.addEventListener("input", () => {
+        userIdErrEl.classList.add("hidden");
+        updateRecoveryPreview();
       });
+      recoveryInput.addEventListener("input", updateRecoveryPreview);
 
       document.getElementById("openSettingsBtn").addEventListener("click", () => {
         document.getElementById("editNameInput").value = currentProfile?.name || "";
+        userIdInput.value = currentAccount.userId;
+        userIdErrEl.classList.add("hidden");
         document.getElementById("editTgEnabled").checked = Boolean(currentProfile?.telegramEnabled);
         document.getElementById("editBotToken").value = currentProfile?.botToken || "";
         document.getElementById("editChatId").value = currentProfile?.chatId || "";
-        document.getElementById("settingsUserIdLabel").textContent = currentAccount.userId;
         recoveryInput.value = currentAccount.ownerKey;
-        document.getElementById("fullRecoveryPreview").textContent = `${currentAccount.userId}:${currentAccount.ownerKey}`;
+        updateRecoveryPreview();
         openModal("settingsModal");
       });
 
       document.getElementById("modalCopyRecoveryBtn").addEventListener("click", () => {
-        const codePart = recoveryInput.value.trim() || currentAccount.ownerKey;
-        copyText(`${currentAccount.userId}:${codePart}`, "تم نسخ كود الاسترداد");
+        const uidVal = userIdInput.value.trim() || currentAccount.userId;
+        copyText(`${uidVal}:${recoveryInput.value}`, "تم نسخ كود الاسترداد");
       });
 
       document.getElementById("settingsForm").addEventListener("submit", async e => {
         e.preventDefault();
         const newName = document.getElementById("editNameInput").value.trim();
+        const newUserId = userIdInput.value.trim();
         const tgEnabled = document.getElementById("editTgEnabled").checked;
         const botToken = document.getElementById("editBotToken").value.trim();
         const chatId = document.getElementById("editChatId").value.trim();
-        const newOwnerKey = recoveryInput.value.trim();
+        // Key بدون أي قيود على الطول أو الرموز
+        const newOwnerKey = recoveryInput.value;
 
         if (!newName) {
           showToast("اكتب اسماً صحيحاً", "error");
           return;
         }
-        if (tgEnabled && (!botToken || !chatId)) {
-          showToast("أدخل Bot Token و Chat ID لتفعيل تليجرام", "error");
+        if (!newUserId || /[.#$\[\]\/?&=:%\\\s]/.test(newUserId)) {
+          userIdErrEl.textContent = "الـ User ID غير صالح (بدون مسافات أو رموز رابط).";
+          userIdErrEl.classList.remove("hidden");
           return;
         }
-        if (!newOwnerKey || newOwnerKey.length < 3 || /[.#$\[\]\/: ]/.test(newOwnerKey)) {
-          showToast("كود الاسترداد يجب أن يكون 3 أحرف على الأقل بدون مسافات أو رموز (:, /, ., #)", "error");
+        if (tgEnabled && (!botToken || !chatId)) {
+          showToast("أدخل Bot API و Chat ID لتفعيل تليجرام", "error");
           return;
         }
 
+        const saveBtn = document.getElementById("saveSettingsBtn");
+        saveBtn.disabled = true;
+        saveBtn.classList.add("opacity-75");
+
         try {
-          const updates = {
+          const oldUserId = currentAccount.userId;
+          const oldOwnerKey = currentAccount.ownerKey;
+          const profileUpdates = {
             name: newName,
             telegramEnabled: tgEnabled,
             botToken: tgEnabled ? botToken : "",
             chatId: tgEnabled ? chatId : ""
           };
-          await dbUpdateProfile(currentAccount.userId, currentAccount.ownerKey, updates);
 
-          if (newOwnerKey !== currentAccount.ownerKey) {
-            await dbUpdateOwnerKey(currentAccount.userId, currentAccount.ownerKey, newOwnerKey);
+          if (newUserId !== oldUserId) {
+            const fullUpdatedProfile = {
+              ...currentProfile,
+              ...profileUpdates,
+              createdAt: currentProfile?.createdAt || Date.now()
+            };
+            await dbRenameUserId(oldUserId, newUserId, oldOwnerKey, newOwnerKey, fullUpdatedProfile);
+
+            removeAccountFromList(oldUserId);
+            currentProfile = fullUpdatedProfile;
+            setActiveAccount({
+              userId: newUserId,
+              ownerKey: newOwnerKey,
+              name: newName,
+              avatar: currentProfile.avatar || ""
+            });
+
+            dbSubscribeMessages(newUserId, list => {
+              currentMessages = list;
+              renderMessagesList();
+            });
+          } else {
+            await dbUpdateProfile(oldUserId, oldOwnerKey, profileUpdates);
+            if (newOwnerKey !== oldOwnerKey) {
+              await dbUpdateOwnerKey(oldUserId, oldOwnerKey, newOwnerKey);
+            }
+            currentProfile = { ...currentProfile, ...profileUpdates };
+            setActiveAccount({
+              userId: oldUserId,
+              ownerKey: newOwnerKey,
+              name: newName,
+              avatar: currentProfile.avatar || ""
+            });
           }
 
-          currentProfile = { ...currentProfile, ...updates };
-          setActiveAccount({
-            userId: currentAccount.userId,
-            ownerKey: newOwnerKey,
-            name: newName,
-            avatar: currentProfile.avatar || ""
-          });
           renderInboxHeader();
           closeModal("settingsModal");
           showToast("تم حفظ الإعدادات بنجاح", "success");
         } catch (err) {
-          console.error(err);
-          showToast("تعذر حفظ الإعدادات", "error");
+          if (err && (err.code === "USER_ID_TAKEN" || err.message === "USER_ID_TAKEN")) {
+            userIdErrEl.textContent = "مستخدم ب الفعل";
+            userIdErrEl.classList.remove("hidden");
+            showToast("مستخدم ب الفعل", "error");
+          } else {
+            console.error(err);
+            showToast("تعذر حفظ الإعدادات", "error");
+          }
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.classList.remove("opacity-75");
         }
       });
 
@@ -1389,7 +1471,7 @@
         );
       });
 
-      // استرجاع حساب بكود الاسترداد
+      // استرجاع حساب بصيغة UserID:Key (يدعم وجود : أو أي رموز داخل الـ Key)
       document.getElementById("openRestoreModalBtn").addEventListener("click", () => {
         document.getElementById("restoreCodeInput").value = "";
         document.getElementById("restoreError").classList.add("hidden");
@@ -1398,15 +1480,16 @@
 
       document.getElementById("restoreForm").addEventListener("submit", async e => {
         e.preventDefault();
-        const raw = document.getElementById("restoreCodeInput").value.trim();
+        const raw = document.getElementById("restoreCodeInput").value;
         const errEl = document.getElementById("restoreError");
-        const parts = raw.split(":");
-        if (parts.length !== 2 || !parts[0] || !parts[1]) {
-          errEl.textContent = "صيغة الكود غير صحيحة. الصيغة المطلوبة: userId:الكود";
+        const colonIdx = raw.indexOf(":");
+        if (colonIdx <= 0) {
+          errEl.textContent = "الصيغة المطلوبة: UserID:Key";
           errEl.classList.remove("hidden");
           return;
         }
-        const [uid, okey] = parts;
+        const uid = raw.slice(0, colonIdx).trim();
+        const okey = raw.slice(colonIdx + 1);
         try {
           const [valid, profile] = await Promise.all([
             dbVerifyOwner(uid, okey),
@@ -1469,7 +1552,7 @@
           ) {
             try {
               const displayName = activeRecipientProfile.name || activeRecipientId;
-              const recovery = activeRecipientOwnerKey ? `${activeRecipientId}:${activeRecipientOwnerKey}` : activeRecipientId;
+              const recovery = `${activeRecipientId}:${activeRecipientOwnerKey}`;
               const formatted = buildTelegramMessage(displayName, text, recovery);
               await sendToTelegram(activeRecipientProfile.botToken, activeRecipientProfile.chatId, formatted);
             } catch (tgErr) {
