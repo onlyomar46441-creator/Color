@@ -547,7 +547,6 @@
           if (parsed && parsed.userId && parsed.ownerKey) return parsed;
         } catch (e) {}
       }
-      // ترقية تلقائية لأي حساب محفوظ من النسخة السابقة
       const legacy = safeGetStorage(STORAGE_KEYS.legacyActive);
       if (legacy) {
         try {
@@ -592,7 +591,6 @@
         const row = document.createElement("div");
         row.className = "flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-slate-50/90 hover:bg-violet-50/80 border border-slate-200/80 hover:border-violet-200 transition";
 
-        // زر فتح الحساب عند الضغط على الاسم أو الصورة
         const openBtn = document.createElement("button");
         openBtn.type = "button";
         openBtn.className = "flex-1 flex items-center gap-3 text-right min-w-0 cursor-pointer focus:outline-none";
@@ -627,7 +625,6 @@
           await enterInboxView();
         });
 
-        // أزرار الإجراءات (نسخ كود الاسترداد + مسح من القائمة)
         const actions = document.createElement("div");
         actions.className = "flex items-center gap-1 shrink-0";
 
@@ -901,11 +898,15 @@
     async function dbDeleteAccount(userId, ownerKey) {
       const valid = await dbVerifyOwner(userId, ownerKey);
       if (!valid) throw new Error("UNAUTHORIZED");
-      await Promise.all([
-        db.ref(`messages/${userId}`).remove(),
-        db.ref(`publicProfiles/${userId}`).remove(),
-        db.ref(`owners/${userId}`).remove()
-      ]);
+
+      await db.ref(`messages/${userId}`).remove();
+      await db.ref(`publicProfiles/${userId}`).remove();
+
+      try {
+        await db.ref(`owners/${userId}`).remove();
+      } catch (e) {
+        console.warn("owners delete skipped:", e);
+      }
     }
 
     async function dbSendMessage(userId, text) {
@@ -1249,7 +1250,7 @@
         }
       });
 
-      // إنشاء حساب جديد (بدون قسم تليجرام)
+      // إنشاء حساب جديد
       document.getElementById("createForm").addEventListener("submit", async e => {
         e.preventDefault();
         const nameInput = document.getElementById("creatorName");
@@ -1301,7 +1302,7 @@
         });
       });
 
-      // إعدادات الحساب وتليجرام (تظهر بعد إنشاء الحساب فقط)
+      // إعدادات الحساب وتليجرام
       document.getElementById("openSettingsBtn").addEventListener("click", () => {
         document.getElementById("editNameInput").value = currentProfile?.name || "";
         document.getElementById("editTgEnabled").checked = Boolean(currentProfile?.telegramEnabled);
@@ -1355,7 +1356,7 @@
         }
       });
 
-      // خروج (يبقي الحساب في قائمة الحسابات للعودة بضغطة واحدة)
+      // خروج
       document.getElementById("logoutBtn").addEventListener("click", () => {
         stopInboxListeners();
         setActiveAccount(null);
@@ -1409,18 +1410,22 @@
         }
         const [uid, okey] = parts;
         try {
-          const valid = await dbVerifyOwner(uid, okey);
-          if (!valid) {
-            errEl.textContent = "كود الاسترداد غير صحيح أو الحساب غير موجود.";
+          const [valid, profile] = await Promise.all([
+            dbVerifyOwner(uid, okey),
+            dbGetPublicProfile(uid)
+          ]);
+
+          if (!valid || !profile) {
+            errEl.textContent = "لا يوجد حساب ب هذا الكود";
             errEl.classList.remove("hidden");
             return;
           }
-          const profile = await dbGetPublicProfile(uid);
+
           setActiveAccount({
             userId: uid,
             ownerKey: okey,
-            name: profile?.name || uid,
-            avatar: profile?.avatar || ""
+            name: profile.name || uid,
+            avatar: profile.avatar || ""
           });
           closeModal("restoreModal");
           showToast("تم استرجاع حسابك بنجاح", "success");
