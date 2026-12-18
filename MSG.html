@@ -169,7 +169,9 @@
                   <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">صندوق رسائل <span id="ownerNameDisplay"></span></h1>
                   <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700">حسابك</span>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">اضغط على الصورة لتغييرها.</p>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  User ID: <span id="ownerUserIdDisplay" class="font-mono font-bold text-slate-700"></span> • اضغط على الصورة لتغييرها
+                </p>
               </div>
             </div>
 
@@ -379,17 +381,22 @@
           </div>
         </div>
 
+        <!-- كود الاسترداد القابل للتعديل -->
         <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-          <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <i data-lucide="key-round" class="w-3.5 h-3.5 text-violet-600"></i>
-            <span>كود الاسترداد</span>
+          <div class="flex items-center justify-between">
+            <label for="recoveryCodeBox" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="key-round" class="w-3.5 h-3.5 text-violet-600"></i>
+              <span>كود الاسترداد (يمكنك تغييره)</span>
+            </label>
+            <span class="text-[11px] font-mono text-slate-500">ID: <strong id="settingsUserIdLabel"></strong></span>
           </div>
           <div class="flex gap-2">
-            <input id="recoveryCodeBox" type="text" readonly class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono ltr-input text-slate-700" />
-            <button id="modalCopyRecoveryBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-900 cursor-pointer">
+            <input id="recoveryCodeBox" type="text" maxlength="32" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono ltr-input text-slate-800 focus:border-violet-500 outline-none" />
+            <button id="modalCopyRecoveryBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-900 cursor-pointer shrink-0">
               نسخ
             </button>
           </div>
+          <p class="text-[11px] text-slate-500">الكود الكامل للاسترجاع هو <span id="fullRecoveryPreview" class="font-mono font-semibold text-slate-700 ltr-input inline-block"></span></p>
         </div>
 
         <div class="flex gap-2 pt-1">
@@ -417,10 +424,10 @@
         </button>
       </div>
       <p class="text-xs text-slate-600 mb-4 leading-relaxed">
-        أدخل كود الاسترداد الخاص بحسابك (مثال: <span class="font-mono font-semibold">S4:a9K3m</span>) لفتح رسائلك على هذا الجهاز.
+        أدخل كود الاسترداد الخاص بحسابك (بصيغة <span class="font-mono font-semibold">userId:الكود</span>) لفتح رسائلك على هذا الجهاز.
       </p>
       <form id="restoreForm" class="space-y-3">
-        <input id="restoreCodeInput" type="text" placeholder="S4:a9K3m" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono ltr-input focus:border-violet-500 focus:ring-4 focus:ring-violet-100 outline-none" required />
+        <input id="restoreCodeInput" type="text" placeholder="k7P2m:a9K3m" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono ltr-input focus:border-violet-500 focus:ring-4 focus:ring-violet-100 outline-none" required />
         <p id="restoreError" class="hidden text-xs text-rose-600 font-bold"></p>
         <div class="flex gap-2">
           <button type="submit" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm cursor-pointer">
@@ -474,9 +481,8 @@
     const db = firebase.database();
 
     const STORAGE_KEYS = {
-      active: "sarahni_active_account_v3",
-      list: "sarahni_accounts_list_v3",
-      legacyActive: "sarahni_owner_account_v2"
+      active: "sarahni_active_account_v4",
+      list: "sarahni_accounts_list_v4"
     };
 
     let currentAccount = null;
@@ -547,18 +553,6 @@
           if (parsed && parsed.userId && parsed.ownerKey) return parsed;
         } catch (e) {}
       }
-      const legacy = safeGetStorage(STORAGE_KEYS.legacyActive);
-      if (legacy) {
-        try {
-          const parsed = JSON.parse(legacy);
-          if (parsed && parsed.userId && parsed.ownerKey) {
-            upsertAccountInList(parsed);
-            safeSetStorage(STORAGE_KEYS.active, JSON.stringify(parsed));
-            safeRemoveStorage(STORAGE_KEYS.legacyActive);
-            return parsed;
-          }
-        } catch (e) {}
-      }
       return null;
     }
 
@@ -614,7 +608,7 @@
         nameEl.textContent = acc.name || acc.userId;
         const idEl = document.createElement("div");
         idEl.className = "text-[11px] font-mono text-slate-500 ltr-input truncate";
-        idEl.textContent = `?${acc.userId}`;
+        idEl.textContent = `ID: ${acc.userId}`;
         info.appendChild(nameEl);
         info.appendChild(idEl);
 
@@ -717,26 +711,15 @@
       return result;
     }
 
-    function sanitizeId(name) {
-      const cleaned = (name || "")
-        .trim()
-        .replace(/\s+/g, "-")
-        .replace(/[.#$\[\]\/?&=:%\\]+/g, "")
-        .slice(0, 20);
-      return cleaned || generateShortCode(3);
-    }
-
-    async function generateUniqueShortUserId(name) {
-      const base = sanitizeId(name);
-      const firstSnap = await db.ref(`publicProfiles/${base}`).once("value");
-      if (!firstSnap.exists()) return base;
-
-      for (let i = 2; i <= 99; i++) {
-        const candidate = `${base}${i}`;
+    // توليد User ID فريد تماماً ومستقل عن الاسم (يسمح بتكرار نفس الاسم لأكثر من حساب بدون أي تعارض)
+    async function generateUniqueUserId() {
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const len = attempt < 15 ? 5 : 6;
+        const candidate = generateShortCode(len);
         const snap = await db.ref(`publicProfiles/${candidate}`).once("value");
         if (!snap.exists()) return candidate;
       }
-      return `${base}-${generateShortCode(3)}`;
+      return generateShortCode(8);
     }
 
     function buildShareUrl(userId) {
@@ -895,18 +878,17 @@
       await db.ref(`publicProfiles/${userId}`).update(updates);
     }
 
-    async function dbDeleteAccount(userId, ownerKey) {
-      const valid = await dbVerifyOwner(userId, ownerKey);
+    async function dbUpdateOwnerKey(userId, oldOwnerKey, newOwnerKey) {
+      const valid = await dbVerifyOwner(userId, oldOwnerKey);
       if (!valid) throw new Error("UNAUTHORIZED");
+      await db.ref(`owners/${userId}/ownerKey`).set(newOwnerKey);
+    }
 
-      await db.ref(`messages/${userId}`).remove();
-      await db.ref(`publicProfiles/${userId}`).remove();
-
-      try {
-        await db.ref(`owners/${userId}`).remove();
-      } catch (e) {
-        console.warn("owners delete skipped:", e);
-      }
+    async function dbDeleteAccount(userId) {
+      // حذف الرسائل والبروفايل العام أولاً ثم محاولة حذف owners بدون تعطيل الخروج للرئيسية
+      try { await db.ref(`messages/${userId}`).remove(); } catch (e) {}
+      try { await db.ref(`publicProfiles/${userId}`).remove(); } catch (e) {}
+      try { await db.ref(`owners/${userId}`).remove(); } catch (e) {}
     }
 
     async function dbSendMessage(userId, text) {
@@ -1006,6 +988,7 @@
       const name = currentProfile?.name || currentAccount?.name || "مستخدم";
       const avatar = currentProfile?.avatar || "";
       document.getElementById("ownerNameDisplay").textContent = name;
+      document.getElementById("ownerUserIdDisplay").textContent = currentAccount.userId;
 
       const avatarText = document.getElementById("ownerAvatarText");
       const avatarImg = document.getElementById("ownerAvatarImg");
@@ -1250,7 +1233,7 @@
         }
       });
 
-      // إنشاء حساب جديد
+      // إنشاء حساب جديد (يقبل تكرار نفس الاسم مع User ID فريد تماماً لكل حساب)
       document.getElementById("createForm").addEventListener("submit", async e => {
         e.preventDefault();
         const nameInput = document.getElementById("creatorName");
@@ -1270,7 +1253,7 @@
         btn.classList.add("opacity-75");
 
         try {
-          const userId = await generateUniqueShortUserId(name);
+          const userId = await generateUniqueUserId();
           const ownerKey = generateShortCode(5);
           const profile = await dbCreateUser(userId, ownerKey, name);
           nameInput.value = "";
@@ -1302,18 +1285,28 @@
         });
       });
 
-      // إعدادات الحساب وتليجرام
+      // إعدادات الحساب وتليجرام وتغيير كود الاسترداد
+      const recoveryInput = document.getElementById("recoveryCodeBox");
+      recoveryInput.addEventListener("input", () => {
+        const cleanVal = recoveryInput.value.trim();
+        document.getElementById("fullRecoveryPreview").textContent =
+          currentAccount ? `${currentAccount.userId}:${cleanVal || "..."}` : "";
+      });
+
       document.getElementById("openSettingsBtn").addEventListener("click", () => {
         document.getElementById("editNameInput").value = currentProfile?.name || "";
         document.getElementById("editTgEnabled").checked = Boolean(currentProfile?.telegramEnabled);
         document.getElementById("editBotToken").value = currentProfile?.botToken || "";
         document.getElementById("editChatId").value = currentProfile?.chatId || "";
-        document.getElementById("recoveryCodeBox").value = `${currentAccount.userId}:${currentAccount.ownerKey}`;
+        document.getElementById("settingsUserIdLabel").textContent = currentAccount.userId;
+        recoveryInput.value = currentAccount.ownerKey;
+        document.getElementById("fullRecoveryPreview").textContent = `${currentAccount.userId}:${currentAccount.ownerKey}`;
         openModal("settingsModal");
       });
 
       document.getElementById("modalCopyRecoveryBtn").addEventListener("click", () => {
-        copyText(document.getElementById("recoveryCodeBox").value, "تم نسخ كود الاسترداد");
+        const codePart = recoveryInput.value.trim() || currentAccount.ownerKey;
+        copyText(`${currentAccount.userId}:${codePart}`, "تم نسخ كود الاسترداد");
       });
 
       document.getElementById("settingsForm").addEventListener("submit", async e => {
@@ -1322,6 +1315,7 @@
         const tgEnabled = document.getElementById("editTgEnabled").checked;
         const botToken = document.getElementById("editBotToken").value.trim();
         const chatId = document.getElementById("editChatId").value.trim();
+        const newOwnerKey = recoveryInput.value.trim();
 
         if (!newName) {
           showToast("اكتب اسماً صحيحاً", "error");
@@ -1329,6 +1323,10 @@
         }
         if (tgEnabled && (!botToken || !chatId)) {
           showToast("أدخل Bot Token و Chat ID لتفعيل تليجرام", "error");
+          return;
+        }
+        if (!newOwnerKey || newOwnerKey.length < 3 || /[.#$\[\]\/: ]/.test(newOwnerKey)) {
+          showToast("كود الاسترداد يجب أن يكون 3 أحرف على الأقل بدون مسافات أو رموز (:, /, ., #)", "error");
           return;
         }
 
@@ -1340,10 +1338,15 @@
             chatId: tgEnabled ? chatId : ""
           };
           await dbUpdateProfile(currentAccount.userId, currentAccount.ownerKey, updates);
+
+          if (newOwnerKey !== currentAccount.ownerKey) {
+            await dbUpdateOwnerKey(currentAccount.userId, currentAccount.ownerKey, newOwnerKey);
+          }
+
           currentProfile = { ...currentProfile, ...updates };
           setActiveAccount({
             userId: currentAccount.userId,
-            ownerKey: currentAccount.ownerKey,
+            ownerKey: newOwnerKey,
             name: newName,
             avatar: currentProfile.avatar || ""
           });
@@ -1366,27 +1369,22 @@
         showToast("تم تسجيل الخروج", "info");
       });
 
-      // مسح الحساب نهائياً من قاعدة البيانات والقائمة
+      // مسح الحساب نهائياً والرجوع مباشرة للرئيسية
       document.getElementById("deleteAccountBtn").addEventListener("click", () => {
         if (!currentAccount) return;
         showConfirm(
           "مسح الحساب نهائياً",
           "سيتم حذف الرابط وجميع الرسائل نهائياً ولا يمكن التراجع عن ذلك. هل أنت متأكد؟",
           async () => {
-            try {
-              const { userId, ownerKey } = currentAccount;
-              stopInboxListeners();
-              await dbDeleteAccount(userId, ownerKey);
-              removeAccountFromList(userId);
-              setActiveAccount(null);
-              currentProfile = null;
-              currentMessages = [];
-              showView("viewCreate");
-              showToast("تم مسح الحساب نهائياً", "success");
-            } catch (err) {
-              console.error(err);
-              showToast("تعذر مسح الحساب", "error");
-            }
+            const { userId } = currentAccount;
+            stopInboxListeners();
+            await dbDeleteAccount(userId);
+            removeAccountFromList(userId);
+            setActiveAccount(null);
+            currentProfile = null;
+            currentMessages = [];
+            showView("viewCreate");
+            showToast("تم مسح الحساب نهائياً", "success");
           }
         );
       });
@@ -1404,7 +1402,7 @@
         const errEl = document.getElementById("restoreError");
         const parts = raw.split(":");
         if (parts.length !== 2 || !parts[0] || !parts[1]) {
-          errEl.textContent = "صيغة الكود غير صحيحة.";
+          errEl.textContent = "صيغة الكود غير صحيحة. الصيغة المطلوبة: userId:الكود";
           errEl.classList.remove("hidden");
           return;
         }
@@ -1431,7 +1429,7 @@
           showToast("تم استرجاع حسابك بنجاح", "success");
           await enterInboxView();
         } catch (err) {
-          errEl.textContent = "حدث خطأ أثناء التحقق.";
+          errEl.textContent = "لا يوجد حساب ب هذا الكود";
           errEl.classList.remove("hidden");
         }
       });
