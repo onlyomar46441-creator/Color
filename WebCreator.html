@@ -1,0 +1,1958 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Creator — صانع روابط صفحات HTML</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'system-ui', 'sans-serif'],
+            mono: ['Fira Code', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            surface: {
+              950: '#070b14',
+              900: '#0b1120',
+              850: '#101829',
+              800: '#152036',
+              700: '#1e2c47',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #070b14;
+      color: #f1f5f9;
+      font-family: 'Cairo', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(16, 24, 41, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .code-area {
+      font-family: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+      direction: ltr;
+      text-align: left;
+      tab-size: 2;
+      line-height: 1.6;
+      resize: none;
+    }
+    .bg-grid {
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(99, 102, 241, 0.16), transparent 36%),
+        radial-gradient(circle at 82% 85%, rgba(16, 185, 129, 0.12), transparent 38%),
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 38px 38px, 38px 38px;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #263554; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4f78; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-in { animation: fadeInUp 0.25s ease-out both; }
+  </style>
+</head>
+<body class="bg-grid text-slate-100 antialiased selection:bg-indigo-500/40 selection:text-white">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Global Loading Overlay -->
+  <div id="loading-overlay" class="hidden fixed inset-0 z-[9000] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center">
+    <div class="glass rounded-2xl px-7 py-5 flex items-center gap-4 shadow-2xl">
+      <div class="w-6 h-6 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loading-text" class="text-sm font-semibold text-slate-100">جاري المعالجة...</span>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 1: AUTH ==================== -->
+  <section id="view-auth" class="min-h-screen flex items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md anim-in">
+      <!-- Brand Header -->
+      <div class="text-center mb-7">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 shadow-lg shadow-indigo-500/25 mb-3">
+          <i data-lucide="globe" class="w-7 h-7 text-white"></i>
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-tight bg-gradient-to-l from-white via-indigo-100 to-emerald-200 bg-clip-text text-transparent">
+          Web Creator
+        </h1>
+        <p class="text-slate-400 text-sm mt-1.5">ارفع ملفات موقعك أو اكتب كود HTML واحصل على رابط مباشر فوراً</p>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="glass rounded-3xl p-6 sm:p-8 shadow-2xl">
+        <!-- Auth Tabs -->
+        <div class="grid grid-cols-2 p-1 rounded-xl bg-surface-950/80 border border-slate-800 mb-6">
+          <button id="tab-login" type="button" class="py-2.5 rounded-lg text-sm font-bold transition bg-indigo-600 text-white shadow">
+            تسجيل الدخول
+          </button>
+          <button id="tab-signup" type="button" class="py-2.5 rounded-lg text-sm font-bold transition text-slate-400 hover:text-white">
+            إنشاء حساب جديد
+          </button>
+        </div>
+
+        <form id="auth-form" class="space-y-4">
+          <!-- Optional Avatar on Signup -->
+          <div id="signup-avatar-wrap" class="hidden flex flex-col items-center gap-2 pb-2">
+            <label for="signup-avatar-input" class="relative cursor-pointer group">
+              <div id="signup-avatar-preview" class="w-20 h-20 rounded-full bg-surface-800 border-2 border-dashed border-slate-600 group-hover:border-indigo-400 flex items-center justify-center overflow-hidden transition">
+                <i data-lucide="camera" class="w-6 h-6 text-slate-400 group-hover:text-indigo-300"></i>
+              </div>
+              <span class="absolute -bottom-1 -left-1 w-7 h-7 rounded-full bg-indigo-600 border-2 border-surface-900 flex items-center justify-center">
+                <i data-lucide="plus" class="w-3.5 h-3.5 text-white"></i>
+              </span>
+            </label>
+            <input id="signup-avatar-input" type="file" accept="image/*" class="hidden" />
+            <span class="text-xs text-slate-400">صورة الحساب (اختياري)</span>
+          </div>
+
+          <div>
+            <label for="auth-username" class="block text-sm font-semibold text-slate-200 mb-1.5">اسم المستخدم (Username)</label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="auth-username" type="text" autocomplete="username" required
+                placeholder="اكتب أي اسم مستخدم..."
+                class="w-full bg-surface-950/80 border border-slate-700/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pr-10 pl-4 text-sm text-white placeholder-slate-500 outline-none transition" />
+            </div>
+            <p id="username-hint" class="hidden text-[11px] text-slate-400 mt-1">
+              مسموح بأي حروف أو أرقام — الشرط الوحيد أن لا يكون الاسم مستخدماً من قبل.
+            </p>
+          </div>
+
+          <div>
+            <label for="auth-password" class="block text-sm font-semibold text-slate-200 mb-1.5">كلمة المرور (Password)</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="auth-password" type="password" autocomplete="current-password" required
+                placeholder="اكتب كلمة المرور..."
+                class="w-full bg-surface-950/80 border border-slate-700/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pr-10 pl-11 text-sm text-white placeholder-slate-500 outline-none transition" />
+              <button id="toggle-password-vis" type="button" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1" aria-label="إظهار كلمة المرور">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="auth-error" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-medium px-3.5 py-2.5"></div>
+
+          <button id="auth-submit-btn" type="submit"
+            class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-l from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-emerald-500 text-white shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+            <span id="auth-submit-text">دخول إلى حسابي</span>
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: DASHBOARD ==================== -->
+  <section id="view-dashboard" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-40 glass border-x-0 border-t-0">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shrink-0">
+            <i data-lucide="globe" class="w-5 h-5 text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-base leading-none text-white truncate">Web Creator</div>
+            <div class="text-[11px] text-slate-400 mt-0.5 truncate">لوحة المشاريع والروابط</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Profile Avatar Button -->
+          <label for="dash-avatar-input" title="تغيير صورة الحساب" class="flex items-center gap-2.5 cursor-pointer bg-surface-850/90 hover:bg-surface-800 border border-slate-700/70 rounded-full py-1 pl-3 pr-1 transition">
+            <div id="dash-avatar-img" class="w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center overflow-hidden text-xs font-bold text-indigo-200 shrink-0"></div>
+            <span id="dash-username" class="text-xs sm:text-sm font-bold text-slate-100 max-w-[110px] truncate"></span>
+            <i data-lucide="camera" class="w-3.5 h-3.5 text-slate-400 hidden sm:inline"></i>
+          </label>
+          <input id="dash-avatar-input" type="file" accept="image/*" class="hidden" />
+
+          <button id="btn-delete-account" type="button" title="حذف الحساب"
+            class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 transition">
+            <i data-lucide="user-x" class="w-4 h-4"></i>
+          </button>
+
+          <button id="btn-logout" type="button" title="تسجيل الخروج"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-850 hover:bg-surface-700 border border-slate-700 text-xs font-bold text-slate-200 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">خروج</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
+      <!-- Stats & Action Bar -->
+      <div class="glass rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">مشاريعك وصفحاتك المنشورة</h2>
+          <p class="text-sm text-slate-400 mt-1">
+            لديك <span id="projects-count" class="font-bold text-emerald-400">0</span> مشروع محفوظ على حسابك. يمكنك التعديل أو الحذف أو مشاركة الرابط في أي وقت.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative flex-1 sm:flex-initial min-w-[200px]">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+            <input id="search-projects" type="text" placeholder="ابحث عن اسم المشروع..."
+              class="w-full bg-surface-950/80 border border-slate-700 focus:border-indigo-500 rounded-xl py-2.5 pr-9 pl-3 text-sm text-white placeholder-slate-500 outline-none" />
+          </div>
+          <button id="btn-new-project" type="button"
+            class="hidden px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            مشروع جديد
+          </button>
+        </div>
+      </div>
+
+      <!-- Projects Grid -->
+      <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+      <!-- Empty State -->
+      <div id="projects-empty" class="hidden glass rounded-3xl p-10 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center mb-4">
+          <i data-lucide="folder-plus" class="w-8 h-8 text-indigo-400"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white">لا توجد مشاريع بعد</h3>
+        <p class="text-sm text-slate-400 mt-1 max-w-md mx-auto">
+          ابدأ بصنع أول رابط لصفحة HTML عن طريق رفع ملفاتك ومجلداتك أو كتابة الكود مباشرة في المحرر.
+        </p>
+        <div class="mt-5 flex flex-wrap justify-center gap-3">
+          <button id="btn-empty-upload" type="button"
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold flex items-center gap-2 transition">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            رفع ملف HTML وملفات إضافية
+          </button>
+          <button id="btn-empty-code" type="button"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold flex items-center gap-2 transition">
+            <i data-lucide="code" class="w-4 h-4"></i>
+            كتابة الكود مباشرة
+          </button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== VIEW 3: EDITOR / BUILDER ==================== -->
+  <section id="view-editor" class="hidden min-h-screen flex flex-col bg-surface-950">
+    <!-- Editor Header -->
+    <header class="sticky top-0 z-40 glass border-x-0 border-t-0">
+      <div class="px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+          <button id="btn-back-dash" type="button" class="p-2 rounded-xl bg-surface-850 hover:bg-surface-700 border border-slate-700 text-slate-200 shrink-0" title="العودة للمشاريع">
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+          <input id="editor-project-name" type="text" placeholder="اسم المشروع..."
+            class="bg-surface-900 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-1.5 text-sm font-bold text-white outline-none w-full max-w-[230px]" />
+          <div class="hidden md:flex items-center p-1 rounded-xl bg-surface-900 border border-slate-800 shrink-0">
+            <button id="mode-btn-code" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+              <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+              محرر الكود
+            </button>
+            <button id="mode-btn-upload" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+              <i data-lucide="folder-up" class="w-3.5 h-3.5"></i>
+              رفع الملفات
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-save-project" type="button"
+            class="px-3 sm:px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-100 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">حفظ</span>
+          </button>
+          <button id="btn-share-project" type="button"
+            class="px-3.5 sm:px-5 py-2 rounded-xl bg-gradient-to-l from-emerald-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+            <span>Share</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile mode switcher -->
+      <div class="md:hidden px-3 pb-2.5 flex gap-2">
+        <button id="mode-btn-code-m" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold border border-slate-700 transition">محرر الكود</button>
+        <button id="mode-btn-upload-m" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold border border-slate-700 transition">رفع الملفات</button>
+      </div>
+    </header>
+
+    <!-- ===== MODE A: CODE EDITOR ===== -->
+    <div id="editor-mode-code" class="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-[calc(100vh-4rem)]">
+      <!-- Code Pane -->
+      <div class="flex flex-col border-l border-slate-800 bg-surface-900/90 min-h-[420px]">
+        <div class="px-3 py-2 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1">
+            <button data-code-tab="html" type="button" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">HTML</button>
+            <button data-code-tab="css" type="button" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white hover:bg-surface-800">CSS (منفصل)</button>
+            <button data-code-tab="js" type="button" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white hover:bg-surface-800">JavaScript (منفصل)</button>
+          </div>
+
+        </div>
+        <div class="px-3 py-1.5 bg-surface-950/60 border-b border-slate-800/80 text-[11px] text-slate-400">
+          يمكنك كتابة الـ CSS والـ JS داخل ملف HTML نفسه أو استخدام التبويبات المنفصلة بالأعلى.
+        </div>
+        <div class="flex-1 relative">
+          <textarea id="code-html" class="code-area w-full h-full min-h-[340px] bg-surface-950 text-emerald-100 p-4 text-sm outline-none" spellcheck="false" placeholder="<!DOCTYPE html>..."></textarea>
+          <textarea id="code-css" class="hidden code-area w-full h-full min-h-[340px] bg-surface-950 text-sky-100 p-4 text-sm outline-none" spellcheck="false" placeholder="/* اكتب أكواد CSS هنا (اختياري) */"></textarea>
+          <textarea id="code-js" class="hidden code-area w-full h-full min-h-[340px] bg-surface-950 text-amber-100 p-4 text-sm outline-none" spellcheck="false" placeholder="// اكتب أكواد JavaScript هنا (اختياري)"></textarea>
+        </div>
+      </div>
+
+      <!-- Live Preview Pane -->
+      <div class="flex flex-col bg-slate-900 min-h-[420px]">
+        <div class="px-3 py-2 border-b border-slate-800 flex items-center justify-between bg-surface-900">
+          <div class="flex items-center gap-2 text-xs font-bold text-slate-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            معاينة مباشرة
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-preview-desktop" type="button" class="px-2 py-1 rounded-lg bg-surface-800 text-slate-200 text-xs" title="شاشة كمبيوتر">
+              <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-preview-mobile" type="button" class="px-2 py-1 rounded-lg bg-surface-950 text-slate-400 hover:text-white text-xs" title="شاشة موبايل">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-refresh-code-preview" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs font-bold flex items-center gap-1">
+              <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+              تحديث
+            </button>
+          </div>
+        </div>
+        <div class="flex-1 p-2 sm:p-3 flex justify-center bg-slate-950/60 overflow-auto">
+          <iframe id="code-preview-frame" title="معاينة الكود" class="w-full h-full min-h-[380px] bg-white rounded-xl shadow-inner border border-slate-700 transition-all"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== MODE B: UPLOAD & FILE MANAGER ===== -->
+    <div id="editor-mode-upload" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-4rem)]">
+      <!-- File Tree Sidebar -->
+      <aside class="lg:col-span-4 xl:col-span-3 border-l border-slate-800 bg-surface-900 flex flex-col max-h-[calc(100vh-4rem)]">
+        <div class="p-3 border-b border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="folder-tree" class="w-4 h-4 text-emerald-400"></i>
+              مدير الملفات والمجلدات
+            </span>
+            <span id="upload-entry-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 truncate max-w-[130px]">index.html</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <label for="file-upload-input" class="cursor-pointer py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              رفع
+            </label>
+            <input id="file-upload-input" type="file" multiple class="hidden" />
+            <button id="btn-new-file-modal" type="button" class="py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition">
+              <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+              ملف
+            </button>
+            <button id="btn-new-folder-modal" type="button" class="py-1.5 px-2 rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-100 text-[11px] font-bold flex items-center justify-center gap-1 transition">
+              <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+              مجلد
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+            <span>المجلد الحالي:</span>
+            <select id="active-folder-select" class="flex-1 bg-surface-950 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 outline-none text-[11px]">
+              <option value="">/ (الرئيسي)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div id="drop-zone" class="mx-3 mt-3 p-3 rounded-xl border-2 border-dashed border-slate-700 hover:border-emerald-400 bg-surface-950/60 text-center transition cursor-pointer">
+          <i data-lucide="cloud-upload" class="w-5 h-5 text-emerald-400 mx-auto mb-1"></i>
+          <p class="text-[11px] text-slate-300 font-semibold">اسحب وأفلت الملفات هنا</p>
+          <p class="text-[10px] text-slate-500">HTML, CSS, JS, صور, فيديو, PDF, أو أي ملف</p>
+        </div>
+
+        <!-- File List -->
+        <div id="file-tree-list" class="flex-1 overflow-y-auto p-3 space-y-1"></div>
+      </aside>
+
+      <!-- File Inspector & Preview -->
+      <div class="lg:col-span-8 xl:col-span-9 flex flex-col bg-surface-950 min-h-[460px]">
+        <div class="px-4 py-2.5 border-b border-slate-800 bg-surface-900 flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="file-code" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+            <span id="selected-file-label" class="text-xs font-mono text-slate-200 truncate">لم يتم اختيار ملف</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="upload-view-edit" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white">محتوى الملف</button>
+            <button id="upload-view-preview" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-surface-800 text-slate-300 hover:text-white">معاينة الموقع</button>
+          </div>
+        </div>
+
+        <!-- File Content Viewer / Editor -->
+        <div id="upload-file-inspector" class="flex-1 flex flex-col overflow-auto">
+          <div id="inspector-empty" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <i data-lucide="mouse-pointer-click" class="w-10 h-10 text-slate-600 mb-3"></i>
+            <p class="text-sm text-slate-400">اختر ملفاً من القائمة لعرضه أو تعديله، أو ارفع ملف HTML وملفاتك الإضافية.</p>
+          </div>
+          <textarea id="inspector-text-editor" class="hidden code-area flex-1 w-full min-h-[420px] bg-surface-950 text-slate-100 p-4 text-sm outline-none" spellcheck="false"></textarea>
+          <div id="inspector-media-preview" class="hidden flex-1 flex flex-col items-center justify-center p-6 gap-4"></div>
+        </div>
+
+        <!-- Full Project Preview (Upload Mode) -->
+        <div id="upload-site-preview" class="hidden flex-1 flex flex-col p-2 sm:p-3 bg-slate-950/60">
+          <iframe id="upload-preview-frame" title="معاينة المشروع المرفوع" class="w-full flex-1 min-h-[440px] bg-white rounded-xl border border-slate-700"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: PUBLIC VIEWER (?p=id) ==================== -->
+  <section id="view-public" class="hidden fixed inset-0 z-[5000] bg-white">
+    <iframe id="public-render-frame" title="HTML Page" class="w-full h-full border-0 bg-white"></iframe>
+  </section>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Share Modal -->
+  <div id="modal-share" class="hidden fixed inset-0 z-[8000] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-3xl max-w-lg w-full p-6 shadow-2xl anim-in">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-6 h-6 text-emerald-400"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-white">تم إنشاء الرابط بنجاح!</h3>
+            <p class="text-xs text-slate-400">تم حفظ مشروعك في Firebase وإنشاء رابط المشاركة</p>
+          </div>
+        </div>
+        <button data-close-modal="modal-share" type="button" class="p-1.5 rounded-lg hover:bg-surface-800 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="bg-surface-950 border border-slate-700 rounded-xl p-3 flex items-center gap-2 mb-4">
+        <input id="share-url-output" type="text" readonly class="flex-1 bg-transparent text-xs sm:text-sm font-mono text-emerald-300 outline-none" dir="ltr" />
+        <button id="btn-copy-share-url" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0 flex items-center gap-1.5">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          نسخ
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2.5">
+        <button id="btn-open-shared-now" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold flex items-center justify-center gap-2 transition">
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+          فتح ومعاينة الرابط
+        </button>
+        <button data-close-modal="modal-share" type="button" class="px-5 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-200 text-sm font-bold transition">
+          إغلاق
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-3 leading-relaxed">
+        ملاحظة: عند رفع هذه الصفحة على استضافة عامة (مثل Firebase Hosting أو GitHub Pages)، سيعمل الرابط نفسه لدى أي شخص في العالم مباشرة.
+      </p>
+    </div>
+  </div>
+
+  <!-- Create File / Folder Modal -->
+  <div id="modal-create-item" class="hidden fixed inset-0 z-[8000] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-3xl max-w-sm w-full p-6 shadow-2xl anim-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="create-item-title" class="text-base font-extrabold text-white">إنشاء ملف جديد</h3>
+        <button data-close-modal="modal-create-item" type="button" class="p-1 rounded-lg hover:bg-surface-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="create-item-form" class="space-y-4">
+        <div>
+          <label id="create-item-label" for="create-item-name" class="block text-xs font-bold text-slate-300 mb-1.5">اسم الملف</label>
+          <input id="create-item-name" type="text" required placeholder="مثال: style.css أو app.js"
+            class="w-full bg-surface-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" dir="ltr" />
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">إنشاء</button>
+          <button data-close-modal="modal-create-item" type="button" class="px-4 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-200 text-sm font-bold">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-[8500] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-3xl max-w-sm w-full p-6 shadow-2xl anim-in">
+      <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mb-3">
+        <i data-lucide="alert-triangle" class="w-6 h-6 text-rose-400"></i>
+      </div>
+      <h3 id="confirm-title" class="text-base font-extrabold text-white">تأكيد الإجراء</h3>
+      <p id="confirm-message" class="text-sm text-slate-300 mt-1.5 leading-relaxed"></p>
+      <div class="flex gap-2.5 mt-5">
+        <button id="confirm-yes-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold">نعم، متابعة</button>
+        <button data-close-modal="modal-confirm" type="button" class="px-4 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-200 text-sm font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+    import {
+      getDatabase, ref as dbRef, get, set, update, remove, runTransaction
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+    import {
+      getStorage, ref, uploadBytes, getDownloadURL, deleteObject
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+
+    // ============ FIREBASE INIT ============
+    const firebaseConfig = {
+      apiKey: "AIzaSyDQ92BBQL5Tw8oHrCOBaNcJzdO0vY1Fo5k",
+      authDomain: "web-creator-d2e05.firebaseapp.com",
+      projectId: "web-creator-d2e05",
+      databaseURL: "https://web-creator-d2e05-default-rtdb.firebaseio.com",
+      storageBucket: "web-creator-d2e05.firebasestorage.app",
+      messagingSenderId: "342786214701",
+      appId: "1:342786214701:web:05b38fcba4cf3bdbaa61a4",
+      measurementId: "G-DHVNXSR83M"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch (_) {}
+    const db = getDatabase(app);
+    const storage = getStorage(app);
+
+    // ============ CONSTANTS & STATE ============
+    const SESSION_KEY = 'web_creator_session_v1';
+    const PUBLIC_BASE_URL = 'https://onlyomar46441-creator.github.io/Color/WebCreator.html';
+
+    const DEFAULT_HTML = `<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title></title>
+</head>
+<body>
+
+</body>
+</html>`;
+
+    const DEFAULT_CSS = ``;
+
+    const DEFAULT_JS = `<script>
+
+<\/script>`;
+
+    const state = {
+      authMode: 'login', // 'login' | 'signup'
+      signupAvatarFile: null,
+      signupAvatarDataUrl: '',
+      currentUser: null, // { userKey, username, avatarUrl }
+      projects: [],
+      editingProject: null, // { id, name, mode, entryFile, html, css, js, folders:[], files:[] }
+      activeCodeTab: 'html',
+      selectedFilePath: null,
+      createItemKind: 'file', // 'file' | 'folder'
+      confirmCallback: null,
+      lastShareUrl: '',
+      lastShareProjectId: '',
+      fbReady: false,
+    };
+
+    // ============ HELPERS ============
+    const $ = (id) => document.getElementById(id);
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const wrap = $('toast-container');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-100',
+        info: 'bg-slate-900/95 border-indigo-500/40 text-slate-100',
+        warning: 'bg-amber-950/95 border-amber-500/40 text-amber-100',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-bold shadow-2xl anim-in flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    function setLoading(show, text = 'جاري المعالجة...') {
+      $('loading-text').textContent = text;
+      $('loading-overlay').classList.toggle('hidden', !show);
+    }
+
+    function openModal(id) { $(id).classList.remove('hidden'); refreshIcons(); }
+    function closeModal(id) { $(id).classList.add('hidden'); }
+
+    function askConfirm(title, message, onYes) {
+      $('confirm-title').textContent = title;
+      $('confirm-message').textContent = message;
+      state.confirmCallback = onYes;
+      openModal('modal-confirm');
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('تم نسخ الرابط بنجاح!', 'success');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ الرابط بنجاح!', 'success');
+      } catch (_) {
+        showToast('تعذر النسخ التلقائي، يمكنك نسخ الرابط يدوياً.', 'warning');
+      }
+      ta.remove();
+    }
+
+    function generateId(len = 12) {
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      const arr = new Uint8Array(len);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(arr);
+      } else {
+        for (let i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 256);
+      }
+      return Array.from(arr, (b) => chars[b % chars.length]).join('');
+    }
+
+    async function sha256Hex(str) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Simple non-empty fallback hash if subtle is unavailable
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+    }
+
+    async function getUsernameKey(rawUsername) {
+      // Lowercase + trimmed for strict case-insensitive uniqueness, hashed so ANY chars (Arabic, spaces, slashes) work as RTDB keys
+      const normalized = rawUsername.trim().toLowerCase();
+      return 'u_' + (await sha256Hex(normalized)).slice(0, 32);
+    }
+
+    function isTextFile(name) {
+      const ext = (name.split('.').pop() || '').toLowerCase();
+      return ['html', 'htm', 'css', 'js', 'mjs', 'json', 'txt', 'md', 'svg', 'xml', 'csv'].includes(ext);
+    }
+
+    function getMimeType(name) {
+      const ext = (name.split('.').pop() || '').toLowerCase();
+      const map = {
+        html: 'text/html', htm: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript',
+        json: 'application/json', txt: 'text/plain', md: 'text/markdown', svg: 'image/svg+xml',
+        png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
+        mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', pdf: 'application/pdf',
+      };
+      return map[ext] || 'application/octet-stream';
+    }
+
+    function readFileAsText(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsText(file);
+      });
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    }
+
+    function compressAvatarImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 220;
+            const scale = Math.min(1, max / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.8));
+          };
+          img.onerror = () => resolve(e.target.result);
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function normalizeProjectNameKey(name) {
+      return encodeURIComponent((name || '').trim().toLowerCase()).replace(/[.#[\]$\/]/g, '_');
+    }
+
+    function buildShareUrl(projectNameOrId) {
+      const clean = (projectNameOrId || '').trim();
+      return `${PUBLIC_BASE_URL}?${encodeURIComponent(clean)}`;
+    }
+
+    function saveSession(user) {
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch (_) {}
+    }
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) { return null; }
+    }
+    function clearSession() {
+      try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+    }
+
+    function formatDate(ts) {
+      if (!ts) return 'الآن';
+      try {
+        return new Date(ts).toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+      } catch (_) { return ''; }
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function showView(viewId) {
+      ['view-auth', 'view-dashboard', 'view-editor', 'view-public'].forEach((id) => {
+        $(id).classList.toggle('hidden', id !== viewId);
+      });
+      refreshIcons();
+    }
+
+    function updateAvatarEl(el, url, username) {
+      el.innerHTML = '';
+      if (url) {
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = username || 'avatar';
+        img.className = 'w-full h-full object-cover';
+        el.appendChild(img);
+      } else {
+        el.textContent = (username || '?').trim().charAt(0).toUpperCase();
+      }
+    }
+
+    async function uploadAvatarToFirebase(userKey, file) {
+      // Try Storage first; fallback to compressed base64 DataURL in Realtime Database so it always works
+      try {
+        const sRef = ref(storage, `avatars/${userKey}_${Date.now()}`);
+        await uploadBytes(sRef, file);
+        return await getDownloadURL(sRef);
+      } catch (_) {
+        return await compressAvatarImage(file);
+      }
+    }
+
+
+
+    // ============ AUTH LOGIC ============
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isSignup = mode === 'signup';
+      $('tab-login').className = `py-2.5 rounded-lg text-sm font-bold transition ${!isSignup ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'}`;
+      $('tab-signup').className = `py-2.5 rounded-lg text-sm font-bold transition ${isSignup ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-white'}`;
+      $('signup-avatar-wrap').classList.toggle('hidden', !isSignup);
+      $('username-hint').classList.toggle('hidden', !isSignup);
+      $('auth-submit-text').textContent = isSignup ? 'إنشاء الحساب والدخول' : 'دخول إلى حسابي';
+      $('auth-error').classList.add('hidden');
+    }
+
+    function showAuthError(msg) {
+      const box = $('auth-error');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    $('tab-login').addEventListener('click', () => setAuthMode('login'));
+    $('tab-signup').addEventListener('click', () => setAuthMode('signup'));
+
+    $('toggle-password-vis').addEventListener('click', () => {
+      const input = $('auth-password');
+      const isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+      $('toggle-password-vis').innerHTML = `<i data-lucide="${isPass ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+      refreshIcons();
+    });
+
+    $('signup-avatar-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      state.signupAvatarFile = file;
+      state.signupAvatarDataUrl = await compressAvatarImage(file);
+      updateAvatarEl($('signup-avatar-preview'), state.signupAvatarDataUrl, '');
+    });
+
+    $('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('auth-error').classList.add('hidden');
+
+      const rawUsername = $('auth-username').value;
+      const password = $('auth-password').value;
+
+      if (!rawUsername.trim()) {
+        return showAuthError('يرجى كتابة اسم المستخدم.');
+      }
+      if (password.length === 0) {
+        return showAuthError('يرجى كتابة كلمة المرور.');
+      }
+
+      setLoading(true, state.authMode === 'signup' ? 'جاري إنشاء الحساب...' : 'جاري تسجيل الدخول...');
+      try {
+        const userKey = await getUsernameKey(rawUsername);
+        const userRef = dbRef(db, 'users/' + userKey);
+
+        if (state.authMode === 'signup') {
+          let avatarUrl = '';
+          if (state.signupAvatarFile) {
+            avatarUrl = await uploadAvatarToFirebase(userKey, state.signupAvatarFile);
+          }
+          const salt = generateId(16);
+          const passwordHash = await sha256Hex(salt + ':' + password);
+
+          const txResult = await runTransaction(userRef, (currentData) => {
+            if (currentData !== null) {
+              return; // Abort transaction: username already exists
+            }
+            return {
+              userKey,
+              username: rawUsername.trim(),
+              salt,
+              passwordHash,
+              avatarUrl,
+              createdAt: Date.now(),
+            };
+          });
+
+          if (!txResult.committed) {
+            throw new Error('USERNAME_EXISTS');
+          }
+
+          state.currentUser = { userKey, username: rawUsername.trim(), avatarUrl };
+          saveSession(state.currentUser);
+          state.signupAvatarFile = null;
+          state.signupAvatarDataUrl = '';
+          showToast('تم إنشاء حسابك بنجاح!', 'success');
+          await enterDashboard();
+        } else {
+          const snap = await get(userRef);
+          if (!snap.exists()) {
+            setLoading(false);
+            return showAuthError('اسم المستخدم غير موجود. يمكنك إنشاء حساب جديد من التبويب المجاور.');
+          }
+          const data = snap.val();
+          const checkHash = await sha256Hex(data.salt + ':' + password);
+          if (checkHash !== data.passwordHash) {
+            setLoading(false);
+            return showAuthError('كلمة المرور غير صحيحة.');
+          }
+          state.currentUser = {
+            userKey: data.userKey || userKey,
+            username: data.username || rawUsername.trim(),
+            avatarUrl: data.avatarUrl || '',
+          };
+          saveSession(state.currentUser);
+          showToast(`أهلاً بك يا ${state.currentUser.username}!`, 'success');
+          await enterDashboard();
+        }
+      } catch (err) {
+        if (err && err.message === 'USERNAME_EXISTS') {
+          showAuthError('اسم المستخدم هذا مستخدم بالفعل! يرجى اختيار اسم مستخدم آخر.');
+        } else {
+          console.error(err);
+          const detail = (err && (err.code || err.message)) ? ` (${err.code || ''} ${err.message || ''})`.trim() : '';
+          if (String(detail).toLowerCase().includes('permission') || String(detail).toLowerCase().includes('denied')) {
+            showAuthError('تم رفض الصلاحية من Firebase (Permission Denied). تأكد من تعديل Rules إلى true والضغط على Publish.' + detail);
+          } else {
+            showAuthError('حدث خطأ في الاتصال بـ Firebase Realtime Database: ' + detail);
+          }
+        }
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // ============ DASHBOARD ============
+    async function enterDashboard() {
+      if (!state.currentUser) return showView('view-auth');
+      $('dash-username').textContent = state.currentUser.username;
+      updateAvatarEl($('dash-avatar-img'), state.currentUser.avatarUrl, state.currentUser.username);
+      showView('view-dashboard');
+      await loadUserProjects();
+    }
+
+    async function loadUserProjects() {
+      setLoading(true, 'جاري تحميل مشاريعك...');
+      try {
+        const idxSnap = await get(dbRef(db, 'userProjects/' + state.currentUser.userKey));
+        const list = [];
+        if (idxSnap.exists()) {
+          const ids = Object.keys(idxSnap.val() || {});
+          const snaps = await Promise.all(ids.map((id) => get(dbRef(db, 'projects/' + id))));
+          snaps.forEach((s, i) => {
+            if (s.exists()) list.push({ id: ids[i], ...s.val() });
+          });
+        }
+        state.projects = list.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+        renderProjects();
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر تحميل المشاريع. تأكد من صلاحيات Realtime Database.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderProjects() {
+      const term = ($('search-projects').value || '').trim().toLowerCase();
+      const filtered = state.projects.filter((p) => (p.name || '').toLowerCase().includes(term));
+      $('projects-count').textContent = String(state.projects.length);
+
+      const grid = $('projects-grid');
+      const empty = $('projects-empty');
+      grid.innerHTML = '';
+
+      $('btn-new-project').classList.toggle('hidden', state.projects.length === 0);
+
+      if (filtered.length === 0) {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        refreshIcons();
+        return;
+      }
+
+      grid.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      filtered.forEach((p) => {
+        const shareUrl = buildShareUrl(p.name || p.id);
+        const isCode = p.mode === 'code';
+        const card = document.createElement('article');
+        card.className = 'glass rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-indigo-500/40 transition anim-in';
+        card.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl ${isCode ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'} flex items-center justify-center shrink-0">
+                  <i data-lucide="${isCode ? 'code-2' : 'folder-git-2'}" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-bold text-white truncate text-base"></h3>
+                  <p class="text-[11px] text-slate-400">${formatDate(p.updatedAt || p.createdAt)} · ${isCode ? 'محرر كود' : (p.fileCount || 0) + ' ملف'}</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isCode ? 'bg-indigo-500/15 text-indigo-300' : 'bg-emerald-500/15 text-emerald-300'}">${isCode ? 'كود' : 'ملفات'}</span>
+            </div>
+
+            <div class="bg-surface-950/90 border border-slate-800 rounded-xl px-3 py-2 flex items-center gap-2">
+              <i data-lucide="link-2" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+              <span class="text-[11px] font-mono text-slate-300 truncate flex-1" dir="ltr">${shareUrl}</span>
+              <button data-action="copy" data-id="${p.id}" type="button" class="text-indigo-300 hover:text-white p-1" title="نسخ الرابط">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-800/80">
+            <button data-action="open" data-id="${p.id}" type="button" class="flex-1 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              فتح
+            </button>
+            <button data-action="edit" data-id="${p.id}" type="button" class="flex-1 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/30 text-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              تعديل
+            </button>
+            <button data-action="delete" data-id="${p.id}" type="button" class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/25 text-rose-300 transition" title="حذف المشروع">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+        card.querySelector('h3').textContent = p.name || 'مشروع بدون اسم';
+        grid.appendChild(card);
+      });
+      refreshIcons();
+    }
+
+    $('search-projects').addEventListener('input', renderProjects);
+
+    $('projects-grid').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const proj = state.projects.find((p) => p.id === id);
+      if (!proj) return;
+
+      if (action === 'copy') {
+        copyText(buildShareUrl(proj.name || id));
+      } else if (action === 'open') {
+        await openPublicViewer(id);
+      } else if (action === 'edit') {
+        await openExistingProject(id);
+      } else if (action === 'delete') {
+        askConfirm('حذف المشروع', `هل أنت متأكد من حذف "${proj.name}" وجميع ملفاته نهائياً؟`, async () => {
+          await deleteProject(id);
+        });
+      }
+    });
+
+    // Update avatar from Dashboard
+    $('dash-avatar-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !state.currentUser) return;
+      setLoading(true, 'جاري رفع صورة الحساب...');
+      try {
+        const avatarUrl = await uploadAvatarToFirebase(state.currentUser.userKey, file);
+        await update(dbRef(db, 'users/' + state.currentUser.userKey), { avatarUrl });
+        state.currentUser.avatarUrl = avatarUrl;
+        saveSession(state.currentUser);
+        updateAvatarEl($('dash-avatar-img'), avatarUrl, state.currentUser.username);
+        showToast('تم تحديث صورة حسابك!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر تحديث صورة الحساب.', 'error');
+      } finally {
+        setLoading(false);
+        e.target.value = '';
+      }
+    });
+
+    // Logout
+    $('btn-logout').addEventListener('click', () => {
+      clearSession();
+      state.currentUser = null;
+      state.projects = [];
+      $('auth-password').value = '';
+      showView('view-auth');
+      showToast('تم تسجيل الخروج.', 'info');
+    });
+
+    // Delete Account
+    $('btn-delete-account').addEventListener('click', () => {
+      if (!state.currentUser) return;
+      askConfirm(
+        'حذف الحساب نهائياً',
+        `سيتم حذف حساب "${state.currentUser.username}" وجميع مشاريعه (${state.projects.length}) وملفاته نهائياً. لا يمكن التراجع عن هذا الإجراء.`,
+        async () => {
+          setLoading(true, 'جاري حذف الحساب ومشاريعه...');
+          try {
+            for (const p of state.projects) {
+              await deleteProjectFilesOnly(p.id);
+              if (p.name) await remove(dbRef(db, 'projectNames/' + normalizeProjectNameKey(p.name)));
+              await remove(dbRef(db, 'projects/' + p.id));
+            }
+            await remove(dbRef(db, 'userProjects/' + state.currentUser.userKey));
+            await remove(dbRef(db, 'users/' + state.currentUser.userKey));
+            clearSession();
+            state.currentUser = null;
+            state.projects = [];
+            showView('view-auth');
+            showToast('تم حذف الحساب وجميع البيانات بنجاح.', 'success');
+          } catch (err) {
+            console.error(err);
+            showToast('حدث خطأ أثناء حذف الحساب.', 'error');
+          } finally {
+            setLoading(false);
+          }
+        }
+      );
+    });
+
+    async function deleteProjectFilesOnly(projectId) {
+      const filesSnap = await get(dbRef(db, 'projectFiles/' + resolvedId));
+      if (filesSnap.exists()) {
+        const map = filesSnap.val() || {};
+        for (const fd of Object.values(map)) {
+          if (fd && fd.storagePath) {
+            try { await deleteObject(ref(storage, fd.storagePath)); } catch (_) {}
+          }
+        }
+      }
+      await remove(dbRef(db, 'projectFiles/' + projectId));
+    }
+
+    async function deleteProject(projectId) {
+      setLoading(true, 'جاري حذف المشروع...');
+      try {
+        const delTarget = state.projects.find((p) => p.id === projectId);
+        await deleteProjectFilesOnly(projectId);
+        if (delTarget && delTarget.name) await remove(dbRef(db, 'projectNames/' + normalizeProjectNameKey(delTarget.name)));
+        await remove(dbRef(db, 'projects/' + projectId));
+        await remove(dbRef(db, `userProjects/${state.currentUser.userKey}/${projectId}`));
+        state.projects = state.projects.filter((p) => p.id !== projectId);
+        renderProjects();
+        showToast('تم حذف المشروع بنجاح.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر حذف المشروع.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ============ EDITOR / BUILDER ============
+    function startNewProject(mode) {
+      state.editingProject = {
+        id: null,
+        oldName: '',
+        name: '',
+        mode,
+        entryFile: 'index.html',
+        html: DEFAULT_HTML,
+        css: DEFAULT_CSS,
+        js: DEFAULT_JS,
+        folders: [],
+        files: [], // { path, name, mime, size, isText, content, storageUrl, storagePath, dataUrl, pendingFile }
+      };
+      state.selectedFilePath = null;
+      openEditorView();
+    }
+
+    async function openExistingProject(projectId) {
+      setLoading(true, 'جاري فتح المشروع...');
+      try {
+        const pSnap = await get(dbRef(db, 'projects/' + projectId));
+        if (!pSnap.exists()) {
+          showToast('المشروع غير موجود.', 'error');
+          return;
+        }
+        const p = pSnap.val();
+        const filesSnap = await get(dbRef(db, 'projectFiles/' + projectId));
+        const filesObj = filesSnap.exists() ? (filesSnap.val() || {}) : {};
+        const files = Object.entries(filesObj).map(([docId, val]) => ({ docId, ...val }));
+
+        state.editingProject = {
+          id: projectId,
+          oldName: p.name || '',
+          name: p.name || '',
+          mode: p.mode || 'code',
+          entryFile: p.entryFile || 'index.html',
+          html: p.html || '',
+          css: p.css || '',
+          js: p.js || '',
+          folders: Array.isArray(p.folders) ? p.folders : [],
+          files,
+        };
+        state.selectedFilePath = files.length > 0 ? files[0].path : null;
+        openEditorView();
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر تحميل بيانات المشروع.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function openEditorView() {
+      const ep = state.editingProject;
+      $('editor-project-name').value = ep.name;
+      $('code-html').value = ep.html || '';
+      $('code-css').value = ep.css || '';
+      $('code-js').value = ep.js || '';
+      setEditorMode(ep.mode);
+      setCodeTab('html');
+      updateCodePreview();
+      renderFileTree();
+      renderFileInspector();
+      showView('view-editor');
+    }
+
+    function setEditorMode(mode) {
+      state.editingProject.mode = mode;
+      const isCode = mode === 'code';
+      $('editor-mode-code').classList.toggle('hidden', !isCode);
+      $('editor-mode-upload').classList.toggle('hidden', isCode);
+
+      $('mode-btn-code').className = `px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isCode ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+      $('mode-btn-upload').className = `px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${!isCode ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'}`;
+      $('mode-btn-code-m').className = `flex-1 py-1.5 rounded-lg text-xs font-bold border transition ${isCode ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-surface-900 border-slate-700 text-slate-400'}`;
+      $('mode-btn-upload-m').className = `flex-1 py-1.5 rounded-lg text-xs font-bold border transition ${!isCode ? 'bg-emerald-600 border-emerald-500 text-white' : 'bg-surface-900 border-slate-700 text-slate-400'}`;
+      refreshIcons();
+    }
+
+    $('btn-new-project').addEventListener('click', () => startNewProject('code'));
+    $('btn-empty-upload').addEventListener('click', () => startNewProject('upload'));
+    $('btn-empty-code').addEventListener('click', () => startNewProject('code'));
+    $('btn-back-dash').addEventListener('click', () => enterDashboard());
+    $('mode-btn-code').addEventListener('click', () => setEditorMode('code'));
+    $('mode-btn-upload').addEventListener('click', () => setEditorMode('upload'));
+    $('mode-btn-code-m').addEventListener('click', () => setEditorMode('code'));
+    $('mode-btn-upload-m').addEventListener('click', () => setEditorMode('upload'));
+
+    // Code Editor Tabs & Live Preview
+    function setCodeTab(tab) {
+      state.activeCodeTab = tab;
+      document.querySelectorAll('.code-tab-btn').forEach((b) => {
+        const active = b.dataset.codeTab === tab;
+        b.className = `code-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white hover:bg-surface-800'}`;
+      });
+      $('code-html').classList.toggle('hidden', tab !== 'html');
+      $('code-css').classList.toggle('hidden', tab !== 'css');
+      $('code-js').classList.toggle('hidden', tab !== 'js');
+    }
+
+    document.querySelectorAll('.code-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setCodeTab(btn.dataset.codeTab));
+    });
+
+    function assembleCodeHtml(html, css, js) {
+      let out = html || '';
+      const hasCss = (css || '').trim().length > 0;
+      const hasJs = (js || '').trim().length > 0;
+
+      if (!/<html[\s>]/i.test(out) && !/<!doctype/i.test(out)) {
+        out = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head><body>${out}</body></html>`;
+      }
+      if (hasCss) {
+        const styleTag = /^\s*<style[\s>]/i.test(css) ? `\n${css}\n` : `\n<style>\n${css}\n</style>\n`;
+        if (/<\/head>/i.test(out)) out = out.replace(/<\/head>/i, styleTag + '</head>');
+        else out = styleTag + out;
+      }
+      if (hasJs) {
+        const trimmedJs = js.trim();
+        const isEmptyScriptTag = /^<script[^>]*>\s*<\/script>$/i.test(trimmedJs);
+        if (!isEmptyScriptTag) {
+          const scriptTag = /^\s*<script[\s>]/i.test(js) ? `\n${js}\n` : `\n<script>\n${js}\n<\/script>\n`;
+          if (/<\/body>/i.test(out)) out = out.replace(/<\/body>/i, scriptTag + '</body>');
+          else out = out + scriptTag;
+        }
+      }
+      return out;
+    }
+
+    let previewTimer = null;
+    function updateCodePreview() {
+      if (!state.editingProject) return;
+      state.editingProject.html = $('code-html').value;
+      state.editingProject.css = $('code-css').value;
+      state.editingProject.js = $('code-js').value;
+      const full = assembleCodeHtml(state.editingProject.html, state.editingProject.css, state.editingProject.js);
+      $('code-preview-frame').srcdoc = full;
+    }
+
+    ['code-html', 'code-css', 'code-js'].forEach((id) => {
+      const ta = $(id);
+      ta.addEventListener('input', () => {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(updateCodePreview, 250);
+      });
+      ta.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const s = ta.selectionStart, end = ta.selectionEnd;
+          ta.value = ta.value.substring(0, s) + '  ' + ta.value.substring(end);
+          ta.selectionStart = ta.selectionEnd = s + 2;
+        }
+      });
+    });
+
+    $('btn-refresh-code-preview').addEventListener('click', updateCodePreview);
+    $('btn-preview-desktop').addEventListener('click', () => {
+      $('code-preview-frame').style.maxWidth = '100%';
+    });
+    $('btn-preview-mobile').addEventListener('click', () => {
+      $('code-preview-frame').style.maxWidth = '390px';
+    });
+
+
+    // ============ FILE MANAGER (UPLOAD MODE) ============
+    function getNormalizedFolder(p) {
+      return (p || '').replace(/^\/+|\/+$/g, '').trim();
+    }
+
+    function renderFolderDropdown() {
+      const sel = $('active-folder-select');
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">/ (المجلد الرئيسي)</option>';
+      (state.editingProject.folders || []).forEach((f) => {
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = '/' + f;
+        sel.appendChild(opt);
+      });
+      if (state.editingProject.folders.includes(prev)) sel.value = prev;
+    }
+
+    function getFileIcon(file) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (['html', 'htm'].includes(ext)) return 'file-code-2 text-orange-400';
+      if (ext === 'css') return 'palette text-sky-400';
+      if (['js', 'mjs'].includes(ext)) return 'file-json text-amber-400';
+      if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return 'image text-pink-400';
+      if (['mp4', 'webm', 'mov'].includes(ext)) return 'film text-purple-400';
+      if (ext === 'pdf') return 'file-text text-rose-400';
+      return 'file text-slate-400';
+    }
+
+    function renderFileTree() {
+      const ep = state.editingProject;
+      if (!ep) return;
+      renderFolderDropdown();
+      $('upload-entry-badge').textContent = ep.entryFile || 'index.html';
+
+      const list = $('file-tree-list');
+      list.innerHTML = '';
+
+      if (ep.folders.length === 0 && ep.files.length === 0) {
+        list.innerHTML = `<div class="text-center text-xs text-slate-500 py-8">لا توجد ملفات أو مجلدات بعد</div>`;
+        return;
+      }
+
+      // Render folders
+      ep.folders.forEach((folder) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-surface-950/60 border border-slate-800/80 text-xs';
+        row.innerHTML = `
+          <button data-select-folder="${folder}" type="button" class="flex items-center gap-2 text-amber-300 font-bold truncate flex-1 text-right">
+            <i data-lucide="folder" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">${folder}</span>
+          </button>
+          <button data-delete-folder="${folder}" type="button" class="text-slate-500 hover:text-rose-400 p-1" title="حذف المجلد">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        list.appendChild(row);
+      });
+
+      // Render files
+      const sorted = [...ep.files].sort((a, b) => a.path.localeCompare(b.path));
+      sorted.forEach((file) => {
+        const isSelected = state.selectedFilePath === file.path;
+        const isHtml = /\.html?$/i.test(file.name);
+        const isEntry = ep.entryFile === file.path;
+        const iconCls = getFileIcon(file);
+
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition ${isSelected ? 'bg-indigo-600/20 border-indigo-500/50 text-white' : 'bg-surface-950/30 border-transparent hover:bg-surface-800/70 text-slate-300'}`;
+        row.dataset.filePath = file.path;
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <i data-lucide="${iconCls.split(' ')[0]}" class="w-4 h-4 shrink-0 ${iconCls.split(' ')[1]}"></i>
+            <div class="min-w-0 flex-1">
+              <div class="font-mono text-[11px] truncate" dir="ltr">${file.path}</div>
+              <div class="text-[10px] text-slate-500">${formatBytes(file.size || 0)}${isEntry ? ' · <span class="text-emerald-400 font-bold">الصفحة الرئيسية</span>' : ''}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-0.5 shrink-0">
+            ${isHtml && !isEntry ? `<button data-set-entry="${file.path}" type="button" class="text-slate-400 hover:text-emerald-400 p-1" title="تعيين كصفحة رئيسية"><i data-lucide="star" class="w-3.5 h-3.5"></i></button>` : ''}
+            <button data-delete-file="${file.path}" type="button" class="text-slate-500 hover:text-rose-400 p-1" title="حذف الملف">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      refreshIcons();
+    }
+
+    $('file-tree-list').addEventListener('click', (e) => {
+      const delFolderBtn = e.target.closest('button[data-delete-folder]');
+      if (delFolderBtn) {
+        const f = delFolderBtn.dataset.deleteFolder;
+        state.editingProject.folders = state.editingProject.folders.filter((x) => x !== f);
+        state.editingProject.files = state.editingProject.files.filter((x) => !x.path.startsWith(f + '/'));
+        if (state.selectedFilePath && state.selectedFilePath.startsWith(f + '/')) state.selectedFilePath = null;
+        renderFileTree();
+        renderFileInspector();
+        return;
+      }
+      const selFolderBtn = e.target.closest('button[data-select-folder]');
+      if (selFolderBtn) {
+        $('active-folder-select').value = selFolderBtn.dataset.selectFolder;
+        showToast(`المجلد النشط: /${selFolderBtn.dataset.selectFolder}`, 'info');
+        return;
+      }
+      const setEntryBtn = e.target.closest('button[data-set-entry]');
+      if (setEntryBtn) {
+        state.editingProject.entryFile = setEntryBtn.dataset.setEntry;
+        renderFileTree();
+        showToast(`تم تعيين ${state.editingProject.entryFile} كصفحة رئيسية.`, 'success');
+        return;
+      }
+      const delFileBtn = e.target.closest('button[data-delete-file]');
+      if (delFileBtn) {
+        const p = delFileBtn.dataset.deleteFile;
+        state.editingProject.files = state.editingProject.files.filter((x) => x.path !== p);
+        if (state.selectedFilePath === p) {
+          state.selectedFilePath = state.editingProject.files[0]?.path || null;
+        }
+        if (state.editingProject.entryFile === p) {
+          const nextHtml = state.editingProject.files.find((x) => /\.html?$/i.test(x.name));
+          state.editingProject.entryFile = nextHtml ? nextHtml.path : 'index.html';
+        }
+        renderFileTree();
+        renderFileInspector();
+        return;
+      }
+      const row = e.target.closest('[data-file-path]');
+      if (row) {
+        state.selectedFilePath = row.dataset.filePath;
+        renderFileTree();
+        renderFileInspector();
+      }
+    });
+
+    function renderFileInspector() {
+      const ep = state.editingProject;
+      const file = ep?.files.find((f) => f.path === state.selectedFilePath);
+      const empty = $('inspector-empty');
+      const editor = $('inspector-text-editor');
+      const media = $('inspector-media-preview');
+
+      if (!file) {
+        $('selected-file-label').textContent = 'لم يتم اختيار ملف';
+        empty.classList.remove('hidden');
+        editor.classList.add('hidden');
+        media.classList.add('hidden');
+        return;
+      }
+
+      $('selected-file-label').textContent = file.path;
+      empty.classList.add('hidden');
+
+      if (file.isText) {
+        media.classList.add('hidden');
+        editor.classList.remove('hidden');
+        editor.value = file.content || '';
+      } else {
+        editor.classList.add('hidden');
+        media.classList.remove('hidden');
+        media.innerHTML = '';
+        const src = file.storageUrl || file.dataUrl || '';
+        const mime = file.mime || getMimeType(file.name);
+
+        if (src && mime.startsWith('image/')) {
+          media.innerHTML = `<img src="${src}" alt="${file.name}" class="max-w-full max-h-[420px] rounded-xl border border-slate-700 shadow-xl" />`;
+        } else if (src && mime.startsWith('video/')) {
+          media.innerHTML = `<video src="${src}" controls class="max-w-full max-h-[420px] rounded-xl border border-slate-700 shadow-xl"></video>`;
+        } else if (src && mime === 'application/pdf') {
+          media.innerHTML = `<iframe src="${src}" title="${file.name}" class="w-full h-[460px] rounded-xl border border-slate-700 bg-white"></iframe>`;
+        } else {
+          media.innerHTML = `
+            <div class="glass rounded-2xl p-6 text-center max-w-sm">
+              <i data-lucide="file-check" class="w-10 h-10 text-emerald-400 mx-auto mb-2"></i>
+              <div class="font-mono text-sm text-white break-all" dir="ltr">${file.path}</div>
+              <div class="text-xs text-slate-400 mt-1">${formatBytes(file.size || 0)} · ${mime}</div>
+              ${src ? `<a href="${src}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 mt-4 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">فتح / تحميل الملف</a>` : ''}
+            </div>
+          `;
+        }
+        refreshIcons();
+      }
+    }
+
+    $('inspector-text-editor').addEventListener('input', (e) => {
+      const file = state.editingProject?.files.find((f) => f.path === state.selectedFilePath);
+      if (file && file.isText) {
+        file.content = e.target.value;
+        file.size = new Blob([file.content]).size;
+      }
+    });
+
+    async function handleIncomingFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const ep = state.editingProject;
+      const activeFolder = getNormalizedFolder($('active-folder-select').value);
+
+      for (const file of Array.from(fileList)) {
+        const path = activeFolder ? `${activeFolder}/${file.name}` : file.name;
+        const text = isTextFile(file.name);
+        let entry = {
+          path,
+          name: file.name,
+          mime: file.type || getMimeType(file.name),
+          size: file.size,
+          isText: text,
+          content: '',
+          dataUrl: '',
+          storageUrl: '',
+          storagePath: '',
+          pendingFile: null,
+        };
+
+        if (text) {
+          entry.content = await readFileAsText(file);
+        } else {
+          entry.pendingFile = file;
+          if (file.size <= 3 * 1024 * 1024) {
+            entry.dataUrl = await readFileAsDataUrl(file);
+          }
+        }
+
+        const existingIdx = ep.files.findIndex((f) => f.path === path);
+        if (existingIdx >= 0) ep.files[existingIdx] = entry;
+        else ep.files.push(entry);
+
+        if (/\.html?$/i.test(file.name) && (ep.files.filter((f) => /\.html?$/i.test(f.name)).length === 1 || file.name.toLowerCase() === 'index.html')) {
+          ep.entryFile = path;
+        }
+        state.selectedFilePath = path;
+      }
+
+      renderFileTree();
+      renderFileInspector();
+      showToast(`تمت إضافة ${fileList.length} ملف بنجاح.`, 'success');
+    }
+
+    $('file-upload-input').addEventListener('change', async (e) => {
+      await handleIncomingFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    const dropZone = $('drop-zone');
+    dropZone.addEventListener('click', () => $('file-upload-input').click());
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-emerald-400', 'bg-emerald-500/10');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-emerald-400', 'bg-emerald-500/10');
+    });
+    dropZone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-emerald-400', 'bg-emerald-500/10');
+      await handleIncomingFiles(e.dataTransfer.files);
+    });
+
+    // New File / Folder modal
+    $('btn-new-file-modal').addEventListener('click', () => {
+      state.createItemKind = 'file';
+      $('create-item-title').textContent = 'إنشاء ملف جديد';
+      $('create-item-label').textContent = 'اسم الملف (مثال: index.html أو style.css أو app.js)';
+      $('create-item-name').placeholder = 'index.html';
+      $('create-item-name').value = '';
+      openModal('modal-create-item');
+    });
+
+    $('btn-new-folder-modal').addEventListener('click', () => {
+      state.createItemKind = 'folder';
+      $('create-item-title').textContent = 'إنشاء مجلد جديد';
+      $('create-item-label').textContent = 'اسم المجلد (مثال: images أو css أو js)';
+      $('create-item-name').placeholder = 'assets';
+      $('create-item-name').value = '';
+      openModal('modal-create-item');
+    });
+
+    $('create-item-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = $('create-item-name').value.trim().replace(/^\/+|\/+$/g, '');
+      if (!raw) return;
+      const ep = state.editingProject;
+      const activeFolder = getNormalizedFolder($('active-folder-select').value);
+
+      if (state.createItemKind === 'folder') {
+        const folderPath = activeFolder ? `${activeFolder}/${raw}` : raw;
+        if (!ep.folders.includes(folderPath)) {
+          ep.folders.push(folderPath);
+          ep.folders.sort();
+        }
+        renderFileTree();
+        $('active-folder-select').value = folderPath;
+        showToast(`تم إنشاء المجلد /${folderPath}`, 'success');
+      } else {
+        const fullPath = activeFolder ? `${activeFolder}/${raw}` : raw;
+        const name = fullPath.split('/').pop();
+        if (ep.files.some((f) => f.path === fullPath)) {
+          showToast('يوجد ملف بهذا الاسم بالفعل.', 'warning');
+          return;
+        }
+        const defaultContent = /\.html?$/i.test(name) ? DEFAULT_HTML : '';
+        ep.files.push({
+          path: fullPath,
+          name,
+          mime: getMimeType(name),
+          size: defaultContent.length,
+          isText: true,
+          content: defaultContent,
+          storageUrl: '',
+          storagePath: '',
+          dataUrl: '',
+          pendingFile: null,
+        });
+        if (/\.html?$/i.test(name) && ep.files.filter((f) => /\.html?$/i.test(f.name)).length === 1) {
+          ep.entryFile = fullPath;
+        }
+        state.selectedFilePath = fullPath;
+        renderFileTree();
+        renderFileInspector();
+        showToast(`تم إنشاء الملف ${fullPath}`, 'success');
+      }
+      closeModal('modal-create-item');
+    });
+
+    // Switch between File Inspector & Full Site Preview in Upload Mode
+    function setUploadPane(mode) {
+      const isPrev = mode === 'preview';
+      $('upload-file-inspector').classList.toggle('hidden', isPrev);
+      $('upload-site-preview').classList.toggle('hidden', !isPrev);
+      $('upload-view-edit').className = `px-3 py-1 rounded-lg text-xs font-bold ${!isPrev ? 'bg-indigo-600 text-white' : 'bg-surface-800 text-slate-300 hover:text-white'}`;
+      $('upload-view-preview').className = `px-3 py-1 rounded-lg text-xs font-bold ${isPrev ? 'bg-emerald-600 text-white' : 'bg-surface-800 text-slate-300 hover:text-white'}`;
+      if (isPrev) {
+        const assembled = buildProjectHtmlFromFiles(state.editingProject.files, state.editingProject.entryFile);
+        $('upload-preview-frame').srcdoc = assembled;
+      }
+    }
+    $('upload-view-edit').addEventListener('click', () => setUploadPane('edit'));
+    $('upload-view-preview').addEventListener('click', () => setUploadPane('preview'));
+
+    // ============ RESOLVE MULTI-FILE HTML FOR PREVIEW & PUBLIC VIEW ============
+    function resolveRelativePath(basePath, relPath) {
+      if (!relPath || /^(https?:|data:|blob:|mailto:|tel:|#|\/\/)/i.test(relPath)) return null;
+      const cleanRel = relPath.split('?')[0].split('#')[0];
+      const baseParts = (basePath || '').split('/').slice(0, -1);
+      const relParts = cleanRel.replace(/^\//, '').split('/');
+      const stack = cleanRel.startsWith('/') ? [] : baseParts;
+      for (const part of relParts) {
+        if (part === '.' || part === '') continue;
+        if (part === '..') stack.pop();
+        else stack.push(part);
+      }
+      return stack.join('/');
+    }
+
+    function buildProjectHtmlFromFiles(files, entryFile) {
+      if (!files || files.length === 0) {
+        return `<!DOCTYPE html><html lang="ar" dir="rtl"><body style="font-family:sans-serif;display:grid;place-items:center;height:100vh;color:#334155;"><h2>لا توجد ملفات HTML في هذا المشروع بعد</h2></body></html>`;
+      }
+      const map = new Map();
+      files.forEach((f) => map.set(f.path.replace(/^\/+/, ''), f));
+
+      const entry =
+        map.get((entryFile || '').replace(/^\/+/, '')) ||
+        files.find((f) => f.name.toLowerCase() === 'index.html') ||
+        files.find((f) => /\.html?$/i.test(f.name));
+
+      if (!entry) {
+        return `<!DOCTYPE html><html lang="ar" dir="rtl"><body style="font-family:sans-serif;display:grid;place-items:center;height:100vh;color:#334155;"><h2>لم يتم العثور على ملف HTML رئيسي</h2></body></html>`;
+      }
+
+      let html = entry.content || '';
+      const getAssetUrl = (f) => f.storageUrl || f.dataUrl || '';
+
+      // Inline linked stylesheets
+      html = html.replace(/<link[^>]*href=["']([^"']+)["'][^>]*>/gi, (match, href) => {
+        if (!/rel=["']?stylesheet["']?/i.test(match) && !/\.css(\?|$)/i.test(href)) return match;
+        const rp = resolveRelativePath(entry.path, href);
+        const target = rp ? map.get(rp) : null;
+        if (target && target.isText) return `<style>/* ${target.path} */\n${target.content || ''}\n</style>`;
+        return match;
+      });
+
+      // Inline or rewrite script tags
+      html = html.replace(/<script([^>]*)src=["']([^"']+)["']([^>]*)><\/script>/gi, (match, pre, src, post) => {
+        const rp = resolveRelativePath(entry.path, src);
+        const target = rp ? map.get(rp) : null;
+        if (target && target.isText) {
+          return `<script${pre}${post}>/* ${target.path} */\n${target.content || ''}\n<\/script>`;
+        }
+        if (target && getAssetUrl(target)) {
+          return `<script${pre} src="${getAssetUrl(target)}"${post}><\/script>`;
+        }
+        return match;
+      });
+
+      // Rewrite src="...", href="..." for images, videos, audio, PDFs, etc.
+      html = html.replace(/\b(src|poster)=["']([^"']+)["']/gi, (match, attr, val) => {
+        const rp = resolveRelativePath(entry.path, val);
+        const target = rp ? map.get(rp) : null;
+        if (!target) return match;
+        if (target.isText && /\.svg$/i.test(target.name)) {
+          const encoded = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(target.content || '');
+          return `${attr}="${encoded}"`;
+        }
+        const url = getAssetUrl(target);
+        return url ? `${attr}="${url}"` : match;
+      });
+
+      html = html.replace(/\bhref=["']([^"']+\.(pdf|png|jpe?g|gif|webp|svg|mp4|webm|mp3|zip))["']/gi, (match, val) => {
+        const rp = resolveRelativePath(entry.path, val);
+        const target = rp ? map.get(rp) : null;
+        const url = target ? getAssetUrl(target) : '';
+        return url ? `href="${url}" target="_blank" rel="noopener"` : match;
+      });
+
+      return html;
+    }
+
+    // ============ SAVE & SHARE TO FIREBASE ============
+    async function saveCurrentProject({ openShareModal = false } = {}) {
+      if (!state.currentUser || !state.editingProject) return;
+      const ep = state.editingProject;
+      const enteredName = ($('editor-project-name').value || '').trim();
+      if (!enteredName) {
+        $('editor-project-name').focus();
+        showToast('يرجى كتابة اسم المشروع أولاً لأن الرابط يُصنع به.', 'warning');
+        return;
+      }
+      ep.name = enteredName;
+      const newNameKey = normalizeProjectNameKey(ep.name);
+      const existingOwnerSnap = await get(dbRef(db, 'projectNames/' + newNameKey));
+      if (existingOwnerSnap.exists() && existingOwnerSnap.val() !== ep.id) {
+        showToast('يوجد مشروع آخر بنفس هذا الاسم بالفعل، اختر اسماً مختلفاً.', 'error');
+        return;
+      }
+      ep.html = $('code-html').value;
+      ep.css = $('code-css').value;
+      ep.js = $('code-js').value;
+
+      if (!ep.id) ep.id = generateId(12);
+      const isNew = !state.projects.some((p) => p.id === ep.id);
+
+      setLoading(true, openShareModal ? 'جاري الرفع وإنشاء الرابط...' : 'جاري حفظ المشروع...');
+      try {
+        // Save main project metadata
+        const projectDoc = {
+          ownerKey: state.currentUser.userKey,
+          ownerName: state.currentUser.username,
+          name: ep.name,
+          mode: ep.mode,
+          entryFile: ep.entryFile || 'index.html',
+          html: ep.html,
+          css: ep.css,
+          js: ep.js,
+          folders: ep.folders || [],
+          fileCount: ep.mode === 'upload' ? ep.files.length : 1,
+          updatedAt: Date.now(),
+        };
+        if (isNew) projectDoc.createdAt = Date.now();
+        else {
+          const prevProj = state.projects.find((p) => p.id === ep.id);
+          projectDoc.createdAt = prevProj?.createdAt || Date.now();
+        }
+        if (ep.oldName && ep.oldName !== ep.name) {
+          await remove(dbRef(db, 'projectNames/' + normalizeProjectNameKey(ep.oldName)));
+        }
+        await set(dbRef(db, 'projects/' + ep.id), projectDoc);
+        await set(dbRef(db, `userProjects/${state.currentUser.userKey}/${ep.id}`), true);
+        await set(dbRef(db, 'projectNames/' + newNameKey), ep.id);
+        ep.oldName = ep.name;
+
+        // Sync files node if in upload mode
+        if (ep.mode === 'upload') {
+          const newFilesMap = {};
+          let storageWarningShown = false;
+          for (const f of ep.files) {
+            let storageUrl = f.storageUrl || '';
+            let storagePath = f.storagePath || '';
+            let dataUrl = f.dataUrl || '';
+
+            if (!f.isText && f.pendingFile) {
+              try {
+                storagePath = `projects/${ep.id}/${f.path}`;
+                const sRef = ref(storage, storagePath);
+                await uploadBytes(sRef, f.pendingFile);
+                storageUrl = await getDownloadURL(sRef);
+                f.storageUrl = storageUrl;
+                f.storagePath = storagePath;
+                f.pendingFile = null;
+                dataUrl = ''; // no need to duplicate in RTDB
+              } catch (_) {
+                storagePath = '';
+                // Fallback to Base64 in RTDB if small enough (< 1.5 MB)
+                if (f.pendingFile.size <= 1500 * 1024) {
+                  dataUrl = await readFileAsDataUrl(f.pendingFile);
+                  f.dataUrl = dataUrl;
+                } else if (!storageWarningShown) {
+                  storageWarningShown = true;
+                  showToast('ملف كبير يتطلب تفعيل قواعد Firebase Storage لرفعه بالكامل.', 'warning');
+                }
+              }
+            }
+
+            const fileDocId = 'f_' + (await sha256Hex(f.path)).slice(0, 20);
+            newFilesMap[fileDocId] = {
+              path: f.path,
+              name: f.name,
+              mime: f.mime || getMimeType(f.name),
+              size: f.size || 0,
+              isText: !!f.isText,
+              content: f.isText ? (f.content || '') : '',
+              storageUrl: storageUrl || '',
+              storagePath: storagePath || '',
+              dataUrl: storageUrl ? '' : (dataUrl && dataUrl.length < 2200000 ? dataUrl : ''),
+            };
+          }
+          await set(dbRef(db, 'projectFiles/' + ep.id), newFilesMap);
+        }
+
+        // Update local list
+        const idx = state.projects.findIndex((p) => p.id === ep.id);
+        const summary = { id: ep.id, ...projectDoc, createdAt: projectDoc.createdAt || (idx >= 0 ? state.projects[idx].createdAt : Date.now()) };
+        if (idx >= 0) state.projects[idx] = summary;
+        else state.projects.unshift(summary);
+
+        if (openShareModal) {
+          const shareUrl = buildShareUrl(ep.name);
+          state.lastShareUrl = shareUrl;
+          state.lastShareProjectId = ep.id;
+          $('share-url-output').value = shareUrl;
+          openModal('modal-share');
+        } else {
+          showToast('تم حفظ المشروع بنجاح!', 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر حفظ المشروع. تأكد من قواعد Realtime Database و Storage.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    $('btn-save-project').addEventListener('click', () => saveCurrentProject({ openShareModal: false }));
+    $('btn-share-project').addEventListener('click', () => saveCurrentProject({ openShareModal: true }));
+    $('btn-copy-share-url').addEventListener('click', () => copyText(state.lastShareUrl));
+    $('btn-open-shared-now').addEventListener('click', () => {
+      closeModal('modal-share');
+      if (state.lastShareProjectId) openPublicViewer(state.lastShareProjectId);
+    });
+
+    // ============ PUBLIC VIEWER (?p=...) ============
+    async function openPublicViewer(projectId) {
+      setLoading(true, 'جاري تحميل الصفحة...');
+      try {
+        let resolvedId = projectId;
+        let snap = await get(dbRef(db, 'projects/' + resolvedId));
+        if (!snap.exists()) {
+          const nameMapSnap = await get(dbRef(db, 'projectNames/' + normalizeProjectNameKey(projectId)));
+          if (nameMapSnap.exists()) {
+            resolvedId = nameMapSnap.val();
+            snap = await get(dbRef(db, 'projects/' + resolvedId));
+          }
+        }
+        if (!snap.exists()) {
+          showToast('عذراً، هذا الرابط غير صالح أو تم حذف المشروع.', 'error');
+          if (state.currentUser) showView('view-dashboard');
+          else showView('view-auth');
+          return;
+        }
+        const p = snap.val();
+        if (p.name) document.title = p.name;
+        state.lastShareUrl = buildShareUrl(p.name || resolvedId);
+
+        let html = '';
+        if (p.mode === 'upload') {
+          const filesSnap = await get(dbRef(db, 'projectFiles/' + projectId));
+          const files = filesSnap.exists() ? Object.values(filesSnap.val() || {}) : [];
+          html = buildProjectHtmlFromFiles(files, p.entryFile);
+        } else {
+          html = assembleCodeHtml(p.html || '', p.css || '', p.js || '');
+        }
+
+        $('public-render-frame').srcdoc = html;
+        showView('view-public');
+      } catch (err) {
+        console.error(err);
+        showToast('حدث خطأ أثناء تحميل الصفحة.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+
+
+    // ============ GLOBAL MODAL HANDLERS ============
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+    $('confirm-yes-btn').addEventListener('click', async () => {
+      const cb = state.confirmCallback;
+      state.confirmCallback = null;
+      closeModal('modal-confirm');
+      if (typeof cb === 'function') await cb();
+    });
+
+    // ============ BOOT ============
+    async function boot() {
+      refreshIcons();
+
+      // Check if opened via a shared URL (?ProjectName, ?p=..., or #view/...)
+      const rawSearch = (window.location.search || '').replace(/^\?/, '').trim();
+      const params = new URLSearchParams(window.location.search);
+      let sharedId = params.get('p');
+      if (!sharedId && rawSearch && !rawSearch.includes('=')) {
+        try { sharedId = decodeURIComponent(rawSearch); } catch (_) { sharedId = rawSearch; }
+      }
+      if (!sharedId && window.location.hash) {
+        const m = window.location.hash.match(/^#view\/(.+)/);
+        if (m) {
+          try { sharedId = decodeURIComponent(m[1]); } catch (_) { sharedId = m[1]; }
+        }
+      }
+
+      const saved = loadSession();
+      if (saved && saved.userKey) {
+        state.currentUser = saved;
+      }
+
+      if (sharedId) {
+        await openPublicViewer(sharedId);
+        return;
+      }
+
+      if (state.currentUser) {
+        await enterDashboard();
+      } else {
+        showView('view-auth');
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
