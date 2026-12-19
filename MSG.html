@@ -154,7 +154,6 @@
         <div class="glass-card rounded-3xl border border-white/90 shadow-xl shadow-slate-200/50 p-5 sm:p-6">
           <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
             <div class="flex items-center gap-3.5">
-              <!-- صورة الحساب (اضغط لرفع صورة) -->
               <input id="avatarFileInput" type="file" accept="image/*" class="hidden" />
               <button id="ownerAvatarBtn" type="button" class="relative group w-14 h-14 rounded-2xl overflow-hidden bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white font-extrabold text-xl flex items-center justify-center shadow-md cursor-pointer focus:outline-none focus:ring-4 focus:ring-violet-200 shrink-0" title="اضغط لتغيير صورة الحساب">
                 <span id="ownerAvatarText">ص</span>
@@ -251,7 +250,7 @@
             </div>
             <h3 class="text-base font-bold text-slate-800">لا توجد رسائل حتى الآن</h3>
             <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
-              انسخ رابطك وشاركه، وستظهر كل رسالة أو سؤال هنا فوراً (وفي تليجرام إن كان مربوطاً).
+              انسخ رابطك وشاركه، وستظهر كل رسالة أو صورة أو ملف هنا فوراً (وفي تليجرام إن كان مربوطاً).
             </p>
           </div>
 
@@ -289,20 +288,55 @@
               </p>
             </div>
 
-            <form id="sendForm" class="space-y-4">
+            <form id="sendForm" class="space-y-4" novalidate>
+              <!-- مدخلات رفع صور أو ملفات متعددة -->
+              <input id="sendImageInput" type="file" accept="image/*" multiple class="hidden" />
+              <input id="sendFileInput" type="file" multiple class="hidden" />
+
               <div>
                 <textarea
                   id="messageInput"
-                  rows="6"
+                  rows="5"
                   maxlength="4000"
-                  placeholder="اكتب رسالتك أو سؤالك هنا..."
+                  placeholder="اكتب رسالتك هنا (أو أرسل صورة / ملف فقط)..."
                   class="w-full p-4 rounded-2xl border border-slate-200 bg-white focus:border-violet-500 focus:ring-4 focus:ring-violet-100 outline-none text-slate-800 text-sm sm:text-base resize-none leading-relaxed transition"
-                  required
                 ></textarea>
+
                 <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1.5 px-1">
-                  <span id="sendError" class="text-rose-600 font-bold"></span>
+                  <div class="relative">
+                    <!-- زر + لفتح خياري رفع صورة / رفع ملف -->
+                    <button
+                      id="attachMenuBtn"
+                      type="button"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-bold text-xs transition cursor-pointer"
+                      aria-expanded="false"
+                    >
+                      <i data-lucide="plus" class="w-4 h-4"></i>
+                      <span>إرفاق</span>
+                    </button>
+
+                    <!-- القائمة المنبثقة -->
+                    <div id="attachMenu" class="hidden absolute right-0 bottom-full mb-2 w-44 rounded-2xl bg-white border border-slate-200 shadow-xl p-1.5 z-30 fade-in">
+                      <button id="chooseImageBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-violet-50 hover:text-violet-700 transition cursor-pointer text-right">
+                        <i data-lucide="image" class="w-4 h-4 text-violet-600"></i>
+                        <span>رفع صورة</span>
+                      </button>
+                      <button id="chooseFileBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-sky-50 hover:text-sky-700 transition cursor-pointer text-right">
+                        <i data-lucide="paperclip" class="w-4 h-4 text-sky-600"></i>
+                        <span>رفع ملف</span>
+                      </button>
+                    </div>
+                  </div>
+
                   <span><span id="charCount">0</span> / <span id="maxCharCount">4000</span></span>
                 </div>
+                <p id="sendError" class="text-xs text-rose-600 font-bold mt-1.5 px-1"></p>
+              </div>
+
+              <!-- معاينة المرفقات المحددة قبل الإرسال -->
+              <div id="pendingAttachmentsWrap" class="hidden space-y-2.5">
+                <div id="pendingImagesGrid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+                <div id="pendingFilesList" class="hidden space-y-1.5"></div>
               </div>
 
               <button
@@ -311,7 +345,7 @@
                 class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-l from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-bold text-base shadow-lg shadow-violet-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <i data-lucide="send" class="w-5 h-5"></i>
-                <span>إرسال الرسالة</span>
+                <span id="sendSubmitLabel">إرسال الرسالة</span>
               </button>
             </form>
           </div>
@@ -338,6 +372,46 @@
 
     </div>
   </main>
+
+  <!-- مودال عرض وتنزيل الصورة أو الملف -->
+  <div id="attachmentModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-5 sm:p-6 fade-in max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <h3 id="attachmentModalTitle" class="text-base font-extrabold text-slate-900 truncate">مرفق</h3>
+        <button data-close-modal="attachmentModal" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- معاينة صورة -->
+      <div id="attachmentImagePreview" class="hidden rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 mb-4">
+        <img id="attachmentModalImg" alt="معاينة الصورة" class="w-full max-h-[60vh] object-contain mx-auto" />
+      </div>
+
+      <!-- معاينة ملف -->
+      <div id="attachmentFilePreview" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-6 text-center mb-4">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center mb-3">
+          <i data-lucide="file-text" class="w-8 h-8"></i>
+        </div>
+        <p id="attachmentModalFileName" class="text-sm font-bold text-slate-800 break-all"></p>
+        <p id="attachmentModalFileSize" class="text-xs text-slate-500 mt-1"></p>
+      </div>
+
+      <div class="flex gap-2">
+        <a
+          id="attachmentDownloadBtn"
+          download
+          class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm shadow-sm transition cursor-pointer"
+        >
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span id="attachmentDownloadLabel">تنزيل</span>
+        </a>
+        <button data-close-modal="attachmentModal" type="button" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- مودال إعدادات الحساب وتليجرام -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -375,7 +449,7 @@
               <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-600"></div>
             </label>
           </div>
-          <p class="text-[11px] text-slate-600">تبقى جميع الرسائل محفوظة في صندوق الموقع أيضاً.</p>
+          <p class="text-[11px] text-slate-600">تبقى جميع الرسائل والمرفقات محفوظة في صندوق الموقع أيضاً.</p>
 
           <div>
             <label for="editBotToken" class="block text-xs font-bold text-slate-700 mb-1">Bot API</label>
@@ -387,7 +461,6 @@
           </div>
         </div>
 
-        <!-- Key (بدون أي قيود على الطول أو الرموز) -->
         <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
           <label for="recoveryCodeBox" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
             <i data-lucide="key-round" class="w-3.5 h-3.5 text-violet-600"></i>
@@ -468,6 +541,7 @@
   <script>
     const BASE_URL = "https://onlyomar46441-creator.github.io/Color/MSG.html";
     const TELEGRAM_MAX_LEN = 4096;
+    const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB لكل ملف
 
     const firebaseConfig = {
       apiKey: "AIzaSyB4j70HEZlsSG8XSiwNdUu1t16K85HyOi4",
@@ -499,6 +573,7 @@
     let activeRecipientOwnerKey = "";
     let activeMaxMessageLength = 3900;
     let pendingConfirmCallback = null;
+    let pendingAttachments = []; // [{ id, type: 'image'|'file', name, mime, size, dataUrl }]
 
     /* أدوات التخزين المحلي وإدارة الحسابات المتعددة */
     function safeGetStorage(key) {
@@ -567,6 +642,58 @@
       } else {
         safeRemoveStorage(STORAGE_KEYS.active);
       }
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("READ_ERROR"));
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const arr = dataUrl.split(",");
+      const mimeMatch = arr[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : "application/octet-stream";
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) u8arr[n] = bstr.charCodeAt(n);
+      return new Blob([u8arr], { type: mime });
+    }
+
+    function resizeImageToDataUrl(file, maxSize = 220, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("READ_ERROR"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("IMG_ERROR"));
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            let w = img.width;
+            let h = img.height;
+            const scale = Math.min(maxSize / w, maxSize / h, 1);
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     function renderSavedAccountsList() {
@@ -666,39 +793,15 @@
 
     /* قالب رسالة تليجرام وحساب الحد الأقصى الديناميكي */
     function buildTelegramMessage(recipientName, bodyText, recoveryCode) {
-      return `رسالة جديدة من موقع "صارحني S4"\nالمستخدم : ${recipientName}\n\n${bodyText}\n\nكود الاسترداد: ${recoveryCode}`;
+      if (bodyText) {
+        return `رسالة جديدة من موقع "صارحني S4"\nالمستخدم : ${recipientName}\n\n${bodyText}\n\nكود الاسترداد: ${recoveryCode}`;
+      }
+      return `رسالة جديدة من موقع "صارحني S4"\nالمستخدم : ${recipientName}\n\nكود الاسترداد: ${recoveryCode}`;
     }
 
     function calculateMaxMessageLength(recipientName, recoveryCode) {
-      const templateOverhead = buildTelegramMessage(recipientName, "", recoveryCode).length;
+      const templateOverhead = `رسالة جديدة من موقع "صارحني S4"\nالمستخدم : ${recipientName}\n\n\n\nكود الاسترداد: ${recoveryCode}`.length;
       return Math.max(100, TELEGRAM_MAX_LEN - templateOverhead);
-    }
-
-    /* ضغط وتحويل الصورة المرفوعة إلى Data URL خفيف */
-    function resizeImageToDataUrl(file, maxSize = 220, quality = 0.78) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("READ_ERROR"));
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = () => reject(new Error("IMG_ERROR"));
-          img.onload = () => {
-            const canvas = document.createElement("canvas");
-            let w = img.width;
-            let h = img.height;
-            const scale = Math.min(maxSize / w, maxSize / h, 1);
-            w = Math.max(1, Math.round(w * scale));
-            h = Math.max(1, Math.round(h * scale));
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
     }
 
     function generateShortCode(length = 5) {
@@ -827,6 +930,33 @@
       openModal("confirmModal");
     }
 
+    function openAttachmentModal(att) {
+      const imgWrap = document.getElementById("attachmentImagePreview");
+      const fileWrap = document.getElementById("attachmentFilePreview");
+      const titleEl = document.getElementById("attachmentModalTitle");
+      const dlBtn = document.getElementById("attachmentDownloadBtn");
+      const dlLabel = document.getElementById("attachmentDownloadLabel");
+
+      titleEl.textContent = att.name || (att.type === "image" ? "صورة" : "ملف");
+      dlBtn.href = att.dataUrl;
+      dlBtn.setAttribute("download", att.name || (att.type === "image" ? "image.jpg" : "file"));
+
+      if (att.type === "image") {
+        document.getElementById("attachmentModalImg").src = att.dataUrl;
+        imgWrap.classList.remove("hidden");
+        fileWrap.classList.add("hidden");
+        dlLabel.textContent = "تنزيل الصورة";
+      } else {
+        document.getElementById("attachmentModalFileName").textContent = att.name || "ملف مرفق";
+        document.getElementById("attachmentModalFileSize").textContent = formatFileSize(att.size);
+        fileWrap.classList.remove("hidden");
+        imgWrap.classList.add("hidden");
+        dlLabel.textContent = "تنزيل الملف";
+      }
+
+      openModal("attachmentModal");
+    }
+
     function refreshIcons() {
       if (window.lucide && typeof window.lucide.createIcons === "function") {
         window.lucide.createIcons();
@@ -842,6 +972,97 @@
       }
       refreshIcons();
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* معاينة المرفقات قبل الإرسال */
+    function renderPendingAttachments() {
+      const wrap = document.getElementById("pendingAttachmentsWrap");
+      const imgGrid = document.getElementById("pendingImagesGrid");
+      const filesList = document.getElementById("pendingFilesList");
+
+      imgGrid.innerHTML = "";
+      filesList.innerHTML = "";
+
+      const images = pendingAttachments.filter(a => a.type === "image");
+      const files = pendingAttachments.filter(a => a.type === "file");
+
+      if (pendingAttachments.length === 0) {
+        wrap.classList.add("hidden");
+        return;
+      }
+
+      wrap.classList.remove("hidden");
+
+      if (images.length > 0) {
+        imgGrid.classList.remove("hidden");
+        images.forEach(att => {
+          const item = document.createElement("div");
+          item.className = "relative aspect-square rounded-2xl overflow-hidden border border-slate-200 bg-slate-100";
+
+          const img = document.createElement("img");
+          img.src = att.dataUrl;
+          img.alt = att.name;
+          img.className = "w-full h-full object-cover";
+
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "absolute top-1 left-1 w-6 h-6 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white flex items-center justify-center transition cursor-pointer";
+          removeBtn.title = "حذف الصورة";
+          removeBtn.innerHTML = `<i data-lucide="x" class="w-3.5 h-3.5"></i>`;
+          removeBtn.addEventListener("click", () => {
+            pendingAttachments = pendingAttachments.filter(x => x.id !== att.id);
+            renderPendingAttachments();
+          });
+
+          item.appendChild(img);
+          item.appendChild(removeBtn);
+          imgGrid.appendChild(item);
+        });
+      } else {
+        imgGrid.classList.add("hidden");
+      }
+
+      if (files.length > 0) {
+        filesList.classList.remove("hidden");
+        files.forEach(att => {
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-50 border border-sky-200/80";
+
+          const info = document.createElement("div");
+          info.className = "flex items-center gap-2 min-w-0";
+          info.innerHTML = `<i data-lucide="file-text" class="w-4 h-4 text-sky-600 shrink-0"></i>`;
+
+          const textWrap = document.createElement("div");
+          textWrap.className = "min-w-0";
+          const nameEl = document.createElement("div");
+          nameEl.className = "text-xs font-bold text-slate-800 truncate";
+          nameEl.textContent = att.name;
+          const sizeEl = document.createElement("div");
+          sizeEl.className = "text-[10px] text-slate-500";
+          sizeEl.textContent = formatFileSize(att.size);
+          textWrap.appendChild(nameEl);
+          textWrap.appendChild(sizeEl);
+          info.appendChild(textWrap);
+
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "p-1 rounded-lg hover:bg-rose-100 text-slate-500 hover:text-rose-600 transition cursor-pointer shrink-0";
+          removeBtn.title = "حذف الملف";
+          removeBtn.innerHTML = `<i data-lucide="x" class="w-4 h-4"></i>`;
+          removeBtn.addEventListener("click", () => {
+            pendingAttachments = pendingAttachments.filter(x => x.id !== att.id);
+            renderPendingAttachments();
+          });
+
+          row.appendChild(info);
+          row.appendChild(removeBtn);
+          filesList.appendChild(row);
+        });
+      } else {
+        filesList.classList.add("hidden");
+      }
+
+      refreshIcons();
     }
 
     /* Firebase Realtime Database */
@@ -886,7 +1107,6 @@
       await db.ref(`owners/${userId}/ownerKey`).set(newOwnerKey);
     }
 
-    // نقل الحساب بالكامل عند تغيير User ID إلى ID جديد غير مستخدم
     async function dbRenameUserId(oldUserId, newUserId, oldOwnerKey, newOwnerKey, updatedProfile) {
       const valid = await dbVerifyOwner(oldUserId, oldOwnerKey);
       if (!valid) throw new Error("UNAUTHORIZED");
@@ -910,7 +1130,6 @@
         await db.ref(`messages/${newUserId}`).set(oldMsgs);
       }
 
-      // حذف البيانات القديمة بأمان
       try { await db.ref(`messages/${oldUserId}`).remove(); } catch (e) {}
       try { await db.ref(`publicProfiles/${oldUserId}`).remove(); } catch (e) {}
       try { await db.ref(`owners/${oldUserId}`).remove(); } catch (e) {}
@@ -922,8 +1141,21 @@
       try { await db.ref(`owners/${userId}`).remove(); } catch (e) {}
     }
 
-    async function dbSendMessage(userId, text) {
-      const payload = { text, createdAt: Date.now(), read: false };
+    async function dbSendMessage(userId, text, attachments = []) {
+      const payload = {
+        text: text || "",
+        createdAt: Date.now(),
+        read: false
+      };
+      if (attachments.length > 0) {
+        payload.attachments = attachments.map(a => ({
+          type: a.type,
+          name: a.name,
+          mime: a.mime,
+          size: a.size,
+          dataUrl: a.dataUrl
+        }));
+      }
       await db.ref(`messages/${userId}`).push(payload);
     }
 
@@ -939,7 +1171,8 @@
           id,
           text: item.text || "",
           createdAt: item.createdAt || 0,
-          read: Boolean(item.read)
+          read: Boolean(item.read),
+          attachments: Array.isArray(item.attachments) ? item.attachments : []
         }));
         list.sort((a, b) => b.createdAt - a.createdAt);
         onChange(list);
@@ -954,14 +1187,35 @@
       await db.ref(`messages/${userId}/${msgId}`).remove();
     }
 
-    async function sendToTelegram(botToken, chatId, text) {
+    /* إرسال النصوص والصور والملفات إلى بوت تليجرام */
+    async function sendToTelegramText(botToken, chatId, text) {
       const url = `https://api.telegram.org/bot${encodeURIComponent(botToken.trim())}/sendMessage`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chat_id: chatId.trim(), text })
       });
-      if (!res.ok) throw new Error("TELEGRAM_ERROR");
+      if (!res.ok) throw new Error("TELEGRAM_TEXT_ERROR");
+      return true;
+    }
+
+    async function sendAttachmentToTelegram(botToken, chatId, att, caption = "") {
+      const blob = dataUrlToBlob(att.dataUrl);
+      const formData = new FormData();
+      formData.append("chat_id", chatId.trim());
+
+      const isImage = att.type === "image";
+      const endpoint = isImage ? "sendPhoto" : "sendDocument";
+      const fieldName = isImage ? "photo" : "document";
+      formData.append(fieldName, blob, att.name || (isImage ? "image.jpg" : "file"));
+
+      if (caption) {
+        formData.append("caption", caption.slice(0, 1024));
+      }
+
+      const url = `https://api.telegram.org/bot${encodeURIComponent(botToken.trim())}/${endpoint}`;
+      const res = await fetch(url, { method: "POST", body: formData });
+      if (!res.ok) throw new Error("TELEGRAM_MEDIA_ERROR");
       return true;
     }
 
@@ -1115,12 +1369,15 @@
         toggleBtn.innerHTML = `<i data-lucide="${msg.read ? "mail" : "check-check"}" class="w-4 h-4"></i>`;
         toggleBtn.addEventListener("click", () => dbToggleMessageRead(currentAccount.userId, msg.id, !msg.read));
 
-        const copyBtn = document.createElement("button");
-        copyBtn.type = "button";
-        copyBtn.className = "p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-slate-800 transition cursor-pointer";
-        copyBtn.title = "نسخ الرسالة";
-        copyBtn.innerHTML = `<i data-lucide="copy" class="w-4 h-4"></i>`;
-        copyBtn.addEventListener("click", () => copyText(msg.text, "تم نسخ نص الرسالة"));
+        if (msg.text) {
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-slate-800 transition cursor-pointer";
+          copyBtn.title = "نسخ الرسالة";
+          copyBtn.innerHTML = `<i data-lucide="copy" class="w-4 h-4"></i>`;
+          copyBtn.addEventListener("click", () => copyText(msg.text, "تم نسخ نص الرسالة"));
+          actions.appendChild(copyBtn);
+        }
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
@@ -1135,18 +1392,80 @@
         });
 
         actions.appendChild(toggleBtn);
-        actions.appendChild(copyBtn);
         actions.appendChild(delBtn);
 
         topRow.appendChild(meta);
         topRow.appendChild(actions);
-
-        const body = document.createElement("p");
-        body.className = "text-slate-800 text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words font-medium";
-        body.textContent = msg.text;
-
         card.appendChild(topRow);
-        card.appendChild(body);
+
+        // عرض نص الرسالة إن وجد
+        if (msg.text) {
+          const body = document.createElement("p");
+          body.className = "text-slate-800 text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words font-medium";
+          body.textContent = msg.text;
+          card.appendChild(body);
+        }
+
+        // عرض المرفقات (صور + ملفات) مع خيار التنزيل عند الضغط
+        if (Array.isArray(msg.attachments) && msg.attachments.length > 0) {
+          const images = msg.attachments.filter(a => a && a.type === "image" && a.dataUrl);
+          const files = msg.attachments.filter(a => a && a.type !== "image" && a.dataUrl);
+
+          if (images.length > 0) {
+            const imgGrid = document.createElement("div");
+            imgGrid.className = `grid gap-2 ${msg.text ? "mt-3" : ""} ${
+              images.length === 1 ? "grid-cols-1 max-w-xs" : "grid-cols-2 sm:grid-cols-3"
+            }`;
+            images.forEach(att => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "relative group rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 cursor-pointer focus:outline-none focus:ring-4 focus:ring-violet-200";
+              const img = document.createElement("img");
+              img.src = att.dataUrl;
+              img.alt = att.name || "صورة مرفقة";
+              img.className = `w-full object-cover ${images.length === 1 ? "max-h-64" : "h-32 sm:h-36"}`;
+              const overlay = document.createElement("div");
+              overlay.className = "absolute inset-0 bg-slate-900/35 opacity-0 group-hover:opacity-100 transition flex items-center justify-center";
+              overlay.innerHTML = `<span class="px-3 py-1.5 rounded-xl bg-white/95 text-slate-900 text-xs font-bold inline-flex items-center gap-1"><i data-lucide="download" class="w-3.5 h-3.5"></i><span>عرض / تنزيل</span></span>`;
+              btn.appendChild(img);
+              btn.appendChild(overlay);
+              btn.addEventListener("click", () => openAttachmentModal(att));
+              imgGrid.appendChild(btn);
+            });
+            card.appendChild(imgGrid);
+          }
+
+          if (files.length > 0) {
+            const fileWrap = document.createElement("div");
+            fileWrap.className = `space-y-2 ${msg.text || images.length > 0 ? "mt-3" : ""}`;
+            files.forEach(att => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-200 transition cursor-pointer text-right";
+              btn.innerHTML = `
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-bold text-slate-800 truncate"></div>
+                    <div class="text-[11px] text-slate-500"></div>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1 text-xs font-bold text-sky-700 shrink-0">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  <span>تنزيل</span>
+                </span>
+              `;
+              btn.querySelector(".truncate").textContent = att.name || "ملف مرفق";
+              btn.querySelector(".text-\\[11px\\]").textContent = formatFileSize(att.size);
+              btn.addEventListener("click", () => openAttachmentModal(att));
+              fileWrap.appendChild(btn);
+            });
+            card.appendChild(fileWrap);
+          }
+        }
+
         container.appendChild(card);
       });
 
@@ -1156,6 +1475,8 @@
     /* صفحة الإرسال */
     async function enterSendView(userId) {
       activeRecipientId = userId;
+      pendingAttachments = [];
+      renderPendingAttachments();
       showView("viewLoading");
 
       document.getElementById("sendSuccess").classList.add("hidden");
@@ -1164,6 +1485,7 @@
       document.getElementById("messageInput").value = "";
       document.getElementById("charCount").textContent = "0";
       document.getElementById("sendError").textContent = "";
+      document.getElementById("attachMenu").classList.add("hidden");
 
       try {
         const [profile, ownerKey] = await Promise.all([
@@ -1233,7 +1555,7 @@
         else showView("viewCreate");
       });
 
-      // رفع وتحديث صورة الحساب
+      // رفع صورة الحساب
       const avatarInput = document.getElementById("avatarFileInput");
       document.getElementById("ownerAvatarBtn").addEventListener("click", () => avatarInput.click());
       avatarInput.addEventListener("change", async () => {
@@ -1316,15 +1638,14 @@
         });
       });
 
-      // إعدادات الحساب: الاسم + User ID + تليجرام + Key
+      // إعدادات الحساب وتليجرام و User ID و Key
       const userIdInput = document.getElementById("editUserIdInput");
       const userIdErrEl = document.getElementById("editUserIdError");
       const recoveryInput = document.getElementById("recoveryCodeBox");
 
       const updateRecoveryPreview = () => {
         const uidVal = userIdInput.value.trim() || (currentAccount ? currentAccount.userId : "");
-        const keyVal = recoveryInput.value;
-        document.getElementById("fullRecoveryPreview").textContent = `${uidVal}:${keyVal}`;
+        document.getElementById("fullRecoveryPreview").textContent = `${uidVal}:${recoveryInput.value}`;
       };
 
       userIdInput.addEventListener("input", () => {
@@ -1357,7 +1678,6 @@
         const tgEnabled = document.getElementById("editTgEnabled").checked;
         const botToken = document.getElementById("editBotToken").value.trim();
         const chatId = document.getElementById("editChatId").value.trim();
-        // Key بدون أي قيود على الطول أو الرموز
         const newOwnerKey = recoveryInput.value;
 
         if (!newName) {
@@ -1451,7 +1771,7 @@
         showToast("تم تسجيل الخروج", "info");
       });
 
-      // مسح الحساب نهائياً والرجوع مباشرة للرئيسية
+      // مسح الحساب نهائياً
       document.getElementById("deleteAccountBtn").addEventListener("click", () => {
         if (!currentAccount) return;
         showConfirm(
@@ -1471,7 +1791,7 @@
         );
       });
 
-      // استرجاع حساب بصيغة UserID:Key (يدعم وجود : أو أي رموز داخل الـ Key)
+      // استرجاع حساب بصيغة UserID:Key
       document.getElementById("openRestoreModalBtn").addEventListener("click", () => {
         document.getElementById("restoreCodeInput").value = "";
         document.getElementById("restoreError").classList.add("hidden");
@@ -1517,6 +1837,88 @@
         }
       });
 
+      // قائمة زر + (رفع صورة / رفع ملف)
+      const attachBtn = document.getElementById("attachMenuBtn");
+      const attachMenu = document.getElementById("attachMenu");
+      const sendImageInput = document.getElementById("sendImageInput");
+      const sendFileInput = document.getElementById("sendFileInput");
+
+      attachBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const willShow = attachMenu.classList.contains("hidden");
+        attachMenu.classList.toggle("hidden", !willShow);
+        attachBtn.setAttribute("aria-expanded", String(willShow));
+      });
+
+      document.addEventListener("click", e => {
+        if (!attachMenu.contains(e.target) && !attachBtn.contains(e.target)) {
+          attachMenu.classList.add("hidden");
+          attachBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      document.getElementById("chooseImageBtn").addEventListener("click", () => {
+        attachMenu.classList.add("hidden");
+        attachBtn.setAttribute("aria-expanded", "false");
+        sendImageInput.click();
+      });
+
+      document.getElementById("chooseFileBtn").addEventListener("click", () => {
+        attachMenu.classList.add("hidden");
+        attachBtn.setAttribute("aria-expanded", "false");
+        sendFileInput.click();
+      });
+
+      sendImageInput.addEventListener("change", async () => {
+        const files = Array.from(sendImageInput.files || []);
+        for (const file of files) {
+          if (!file.type.startsWith("image/")) continue;
+          try {
+            const dataUrl = await resizeImageToDataUrl(file, 1000, 0.72);
+            const approxBytes = Math.round((dataUrl.length * 3) / 4);
+            pendingAttachments.push({
+              id: "att_" + Date.now() + "_" + generateShortCode(4),
+              type: "image",
+              name: file.name || "image.jpg",
+              mime: "image/jpeg",
+              size: approxBytes,
+              dataUrl
+            });
+          } catch (err) {
+            showToast(`تعذر قراءة الصورة: ${file.name}`, "error");
+          }
+        }
+        sendImageInput.value = "";
+        document.getElementById("sendError").textContent = "";
+        renderPendingAttachments();
+      });
+
+      sendFileInput.addEventListener("change", async () => {
+        const files = Array.from(sendFileInput.files || []);
+        for (const file of files) {
+          if (file.size > MAX_FILE_SIZE_BYTES) {
+            showToast(`الملف "${file.name}" أكبر من 5 ميجابايت`, "error");
+            continue;
+          }
+          try {
+            const dataUrl = await readFileAsDataUrl(file);
+            pendingAttachments.push({
+              id: "att_" + Date.now() + "_" + generateShortCode(4),
+              type: "file",
+              name: file.name || "file",
+              mime: file.type || "application/octet-stream",
+              size: file.size,
+              dataUrl
+            });
+          } catch (err) {
+            showToast(`تعذر قراءة الملف: ${file.name}`, "error");
+          }
+        }
+        sendFileInput.value = "";
+        document.getElementById("sendError").textContent = "";
+        renderPendingAttachments();
+      });
+
       // صفحة الإرسال
       const msgInput = document.getElementById("messageInput");
       msgInput.addEventListener("input", () => {
@@ -1528,8 +1930,9 @@
         e.preventDefault();
         const text = msgInput.value.trim();
         const errEl = document.getElementById("sendError");
-        if (!text) {
-          errEl.textContent = "اكتب رسالتك أو سؤالك أولاً.";
+
+        if (!text && pendingAttachments.length === 0) {
+          errEl.textContent = "اكتب رسالة أو أرفق صورة / ملف على الأقل.";
           msgInput.focus();
           return;
         }
@@ -1539,43 +1942,63 @@
         }
 
         const btn = document.getElementById("sendSubmitBtn");
+        const btnLabel = document.getElementById("sendSubmitLabel");
         btn.disabled = true;
         btn.classList.add("opacity-75");
+        btnLabel.textContent = "جاري الإرسال...";
+
+        const attachmentsToSend = [...pendingAttachments];
 
         try {
-          await dbSendMessage(activeRecipientId, text);
+          // 1. حفظ الرسالة والمرفقات في Firebase Realtime Database
+          await dbSendMessage(activeRecipientId, text, attachmentsToSend);
 
+          // 2. إرسال نسخة إلى تليجرام إن كان مربوطاً (نص + جميع الصور والملفات)
           if (
             activeRecipientProfile?.telegramEnabled &&
             activeRecipientProfile?.botToken &&
             activeRecipientProfile?.chatId
           ) {
+            const displayName = activeRecipientProfile.name || activeRecipientId;
+            const recovery = `${activeRecipientId}:${activeRecipientOwnerKey}`;
+            const formattedText = buildTelegramMessage(displayName, text, recovery);
+
             try {
-              const displayName = activeRecipientProfile.name || activeRecipientId;
-              const recovery = `${activeRecipientId}:${activeRecipientOwnerKey}`;
-              const formatted = buildTelegramMessage(displayName, text, recovery);
-              await sendToTelegram(activeRecipientProfile.botToken, activeRecipientProfile.chatId, formatted);
+              await sendToTelegramText(activeRecipientProfile.botToken, activeRecipientProfile.chatId, formattedText);
             } catch (tgErr) {
-              console.warn("Telegram error:", tgErr);
+              console.warn("Telegram text error:", tgErr);
+            }
+
+            for (const att of attachmentsToSend) {
+              try {
+                await sendAttachmentToTelegram(activeRecipientProfile.botToken, activeRecipientProfile.chatId, att);
+              } catch (mediaErr) {
+                console.warn("Telegram media error:", mediaErr);
+              }
             }
           }
 
+          pendingAttachments = [];
+          renderPendingAttachments();
           document.getElementById("sendCard").classList.add("hidden");
           document.getElementById("successRecipientName").textContent = activeRecipientProfile?.name || "";
           document.getElementById("sendSuccess").classList.remove("hidden");
-          showToast("تم إرسال الرسالة", "success");
+          showToast("تم الإرسال بنجاح", "success");
         } catch (err) {
           console.error(err);
-          errEl.textContent = "تعذر إرسال الرسالة، حاول مرة أخرى.";
+          errEl.textContent = "تعذر الإرسال، حاول تقليل حجم الملفات أو المحاولة مرة أخرى.";
         } finally {
           btn.disabled = false;
           btn.classList.remove("opacity-75");
+          btnLabel.textContent = "إرسال الرسالة";
         }
       });
 
       document.getElementById("sendAnotherBtn").addEventListener("click", () => {
         msgInput.value = "";
         document.getElementById("charCount").textContent = "0";
+        pendingAttachments = [];
+        renderPendingAttachments();
         document.getElementById("sendSuccess").classList.add("hidden");
         document.getElementById("sendCard").classList.remove("hidden");
         msgInput.focus();
