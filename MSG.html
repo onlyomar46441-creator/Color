@@ -135,7 +135,6 @@
             </div>
           </div>
 
-          <!-- قائمة تسجيل الدخول للحسابات المحفوظة -->
           <div id="savedAccountsSection" class="hidden glass-card rounded-3xl border border-white/90 shadow-xl shadow-slate-200/50 p-5 sm:p-6">
             <div class="flex items-center justify-between mb-3">
               <h2 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
@@ -289,7 +288,6 @@
             </div>
 
             <form id="sendForm" class="space-y-4" novalidate>
-              <!-- مدخلات رفع صور أو ملفات متعددة -->
               <input id="sendImageInput" type="file" accept="image/*" multiple class="hidden" />
               <input id="sendFileInput" type="file" multiple class="hidden" />
 
@@ -304,7 +302,6 @@
 
                 <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1.5 px-1">
                   <div class="relative">
-                    <!-- زر + لفتح خياري رفع صورة / رفع ملف -->
                     <button
                       id="attachMenuBtn"
                       type="button"
@@ -315,7 +312,6 @@
                       <span>إرفاق</span>
                     </button>
 
-                    <!-- القائمة المنبثقة -->
                     <div id="attachMenu" class="hidden absolute right-0 bottom-full mb-2 w-44 rounded-2xl bg-white border border-slate-200 shadow-xl p-1.5 z-30 fade-in">
                       <button id="chooseImageBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-violet-50 hover:text-violet-700 transition cursor-pointer text-right">
                         <i data-lucide="image" class="w-4 h-4 text-violet-600"></i>
@@ -333,7 +329,7 @@
                 <p id="sendError" class="text-xs text-rose-600 font-bold mt-1.5 px-1"></p>
               </div>
 
-              <!-- معاينة المرفقات المحددة قبل الإرسال -->
+              <!-- معاينة المرفقات -->
               <div id="pendingAttachmentsWrap" class="hidden space-y-2.5">
                 <div id="pendingImagesGrid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
                 <div id="pendingFilesList" class="hidden space-y-1.5"></div>
@@ -373,7 +369,7 @@
     </div>
   </main>
 
-  <!-- مودال عرض وتنزيل الصورة أو الملف -->
+  <!-- مودال عرض وتنزيل الصورة أو الملف (يفك الضغط تلقائياً إن كان مضغوطاً) -->
   <div id="attachmentModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-5 sm:p-6 fade-in max-h-[90vh] overflow-y-auto custom-scroll">
       <div class="flex items-center justify-between gap-2 mb-4">
@@ -383,29 +379,30 @@
         </button>
       </div>
 
-      <!-- معاينة صورة -->
       <div id="attachmentImagePreview" class="hidden rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 mb-4">
         <img id="attachmentModalImg" alt="معاينة الصورة" class="w-full max-h-[60vh] object-contain mx-auto" />
       </div>
 
-      <!-- معاينة ملف -->
       <div id="attachmentFilePreview" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-6 text-center mb-4">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center mb-3">
           <i data-lucide="file-text" class="w-8 h-8"></i>
         </div>
         <p id="attachmentModalFileName" class="text-sm font-bold text-slate-800 break-all"></p>
         <p id="attachmentModalFileSize" class="text-xs text-slate-500 mt-1"></p>
+        <p id="attachmentModalCompressedNote" class="hidden text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 mt-3 inline-block font-semibold">
+          سيتم فك ضغط الملف تلقائياً وتنزيله بحالته الأصلية
+        </p>
       </div>
 
       <div class="flex gap-2">
-        <a
+        <button
           id="attachmentDownloadBtn"
-          download
+          type="button"
           class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm shadow-sm transition cursor-pointer"
         >
           <i data-lucide="download" class="w-4 h-4"></i>
           <span id="attachmentDownloadLabel">تنزيل</span>
-        </a>
+        </button>
         <button data-close-modal="attachmentModal" type="button" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer">
           إغلاق
         </button>
@@ -541,7 +538,8 @@
   <script>
     const BASE_URL = "https://onlyomar46441-creator.github.io/Color/MSG.html";
     const TELEGRAM_MAX_LEN = 4096;
-    const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB لكل ملف
+    const MAX_IMAGE_BYTES = 5 * 1024 * 1024;   // 5 MB للصور
+    const MAX_FILE_BYTES = 20 * 1024 * 1024;   // 20 MB مباشر للملفات (وأكبر من ذلك يُضغط تلقائياً)
 
     const firebaseConfig = {
       apiKey: "AIzaSyB4j70HEZlsSG8XSiwNdUu1t16K85HyOi4",
@@ -573,7 +571,8 @@
     let activeRecipientOwnerKey = "";
     let activeMaxMessageLength = 3900;
     let pendingConfirmCallback = null;
-    let pendingAttachments = []; // [{ id, type: 'image'|'file', name, mime, size, dataUrl }]
+    let pendingAttachments = [];
+    let activeModalAttachment = null;
 
     /* أدوات التخزين المحلي وإدارة الحسابات المتعددة */
     function safeGetStorage(key) {
@@ -610,17 +609,13 @@
         name: acc.name || acc.userId,
         avatar: acc.avatar || ""
       };
-      if (idx >= 0) {
-        list[idx] = { ...list[idx], ...entry };
-      } else {
-        list.unshift(entry);
-      }
+      if (idx >= 0) list[idx] = { ...list[idx], ...entry };
+      else list.unshift(entry);
       saveAccountsList(list);
     }
 
     function removeAccountFromList(userId) {
-      const list = getSavedAccountsList().filter(item => item.userId !== userId);
-      saveAccountsList(list);
+      saveAccountsList(getSavedAccountsList().filter(item => item.userId !== userId));
     }
 
     function loadActiveAccount() {
@@ -650,12 +645,12 @@
       return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
     }
 
-    function readFileAsDataUrl(file) {
+    function blobToDataUrl(blob) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error("READ_ERROR"));
         reader.onload = () => resolve(reader.result);
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(blob);
       });
     }
 
@@ -670,7 +665,30 @@
       return new Blob([u8arr], { type: mime });
     }
 
-    function resizeImageToDataUrl(file, maxSize = 220, quality = 0.78) {
+    // ضغط الملفات الكبيرة تلقائياً بـ Gzip داخل المتصفح وفك ضغطها تلقائياً عند التنزيل
+    async function compressBlobGzip(blob) {
+      const stream = blob.stream().pipeThrough(new CompressionStream("gzip"));
+      return await new Response(stream).blob();
+    }
+
+    async function decompressBlobGzip(blob, originalMime) {
+      const stream = blob.stream().pipeThrough(new DecompressionStream("gzip"));
+      const rawBlob = await new Response(stream).blob();
+      return new Blob([rawBlob], { type: originalMime || "application/octet-stream" });
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename || "download";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function resizeImageToDataUrl(file, maxSize = 1000, quality = 0.72) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error("READ_ERROR"));
@@ -791,7 +809,6 @@
       refreshIcons();
     }
 
-    /* قالب رسالة تليجرام وحساب الحد الأقصى الديناميكي */
     function buildTelegramMessage(recipientName, bodyText, recoveryCode) {
       if (bodyText) {
         return `رسالة جديدة من موقع "صارحني S4"\nالمستخدم : ${recipientName}\n\n${bodyText}\n\nكود الاسترداد: ${recoveryCode}`;
@@ -849,18 +866,10 @@
       const MONTH = 30 * DAY;
       const YEAR = 365 * DAY;
 
-      const years = Math.floor(remaining / YEAR);
-      remaining %= YEAR;
-
-      const months = Math.floor(remaining / MONTH);
-      remaining %= MONTH;
-
-      const days = Math.floor(remaining / DAY);
-      remaining %= DAY;
-
-      const hours = Math.floor(remaining / HOUR);
-      remaining %= HOUR;
-
+      const years = Math.floor(remaining / YEAR); remaining %= YEAR;
+      const months = Math.floor(remaining / MONTH); remaining %= MONTH;
+      const days = Math.floor(remaining / DAY); remaining %= DAY;
+      const hours = Math.floor(remaining / HOUR); remaining %= HOUR;
       const minutes = Math.floor(remaining / MINUTE);
 
       const parts = [];
@@ -912,7 +921,7 @@
         toast.style.opacity = "0";
         toast.style.transition = "opacity 0.25s ease";
         setTimeout(() => toast.remove(), 260);
-      }, 2800);
+      }, 3000);
     }
 
     function openModal(id) {
@@ -931,24 +940,27 @@
     }
 
     function openAttachmentModal(att) {
+      activeModalAttachment = att;
       const imgWrap = document.getElementById("attachmentImagePreview");
       const fileWrap = document.getElementById("attachmentFilePreview");
       const titleEl = document.getElementById("attachmentModalTitle");
-      const dlBtn = document.getElementById("attachmentDownloadBtn");
       const dlLabel = document.getElementById("attachmentDownloadLabel");
+      const compNote = document.getElementById("attachmentModalCompressedNote");
 
       titleEl.textContent = att.name || (att.type === "image" ? "صورة" : "ملف");
-      dlBtn.href = att.dataUrl;
-      dlBtn.setAttribute("download", att.name || (att.type === "image" ? "image.jpg" : "file"));
 
       if (att.type === "image") {
         document.getElementById("attachmentModalImg").src = att.dataUrl;
         imgWrap.classList.remove("hidden");
         fileWrap.classList.add("hidden");
+        compNote.classList.add("hidden");
         dlLabel.textContent = "تنزيل الصورة";
       } else {
         document.getElementById("attachmentModalFileName").textContent = att.name || "ملف مرفق";
-        document.getElementById("attachmentModalFileSize").textContent = formatFileSize(att.size);
+        document.getElementById("attachmentModalFileSize").textContent = att.compressed
+          ? `${formatFileSize(att.originalSize || att.size)} (تم حفظه مضغوطاً: ${formatFileSize(att.storedSize || att.size)})`
+          : formatFileSize(att.size);
+        compNote.classList.toggle("hidden", !att.compressed);
         fileWrap.classList.remove("hidden");
         imgWrap.classList.add("hidden");
         dlLabel.textContent = "تنزيل الملف";
@@ -967,9 +979,7 @@
       ["viewLoading", "viewCreate", "viewInbox", "viewSend"].forEach(id => {
         document.getElementById(id)?.classList.toggle("hidden", id !== viewId);
       });
-      if (viewId === "viewCreate") {
-        renderSavedAccountsList();
-      }
+      if (viewId === "viewCreate") renderSavedAccountsList();
       refreshIcons();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -1039,7 +1049,9 @@
           nameEl.textContent = att.name;
           const sizeEl = document.createElement("div");
           sizeEl.className = "text-[10px] text-slate-500";
-          sizeEl.textContent = formatFileSize(att.size);
+          sizeEl.textContent = att.compressed
+            ? `${formatFileSize(att.originalSize)} ← مضغوط إلى ${formatFileSize(att.storedSize)}`
+            : formatFileSize(att.size);
           textWrap.appendChild(nameEl);
           textWrap.appendChild(sizeEl);
           info.appendChild(textWrap);
@@ -1118,45 +1130,78 @@
         throw err;
       }
 
-      const oldMsgsSnap = await db.ref(`messages/${oldUserId}`).once("value");
-      const oldMsgs = oldMsgsSnap.exists() ? oldMsgsSnap.val() : null;
+      const [oldMsgsSnap, oldDataSnap] = await Promise.all([
+        db.ref(`messages/${oldUserId}`).once("value"),
+        db.ref(`attachmentData/${oldUserId}`).once("value")
+      ]);
 
       await db.ref(`publicProfiles/${newUserId}`).set(updatedProfile);
       await db.ref(`owners/${newUserId}`).set({
         ownerKey: newOwnerKey,
         createdAt: updatedProfile.createdAt || Date.now()
       });
-      if (oldMsgs) {
-        await db.ref(`messages/${newUserId}`).set(oldMsgs);
-      }
+      if (oldMsgsSnap.exists()) await db.ref(`messages/${newUserId}`).set(oldMsgsSnap.val());
+      if (oldDataSnap.exists()) await db.ref(`attachmentData/${newUserId}`).set(oldDataSnap.val());
 
       try { await db.ref(`messages/${oldUserId}`).remove(); } catch (e) {}
+      try { await db.ref(`attachmentData/${oldUserId}`).remove(); } catch (e) {}
       try { await db.ref(`publicProfiles/${oldUserId}`).remove(); } catch (e) {}
       try { await db.ref(`owners/${oldUserId}`).remove(); } catch (e) {}
     }
 
     async function dbDeleteAccount(userId) {
       try { await db.ref(`messages/${userId}`).remove(); } catch (e) {}
+      try { await db.ref(`attachmentData/${userId}`).remove(); } catch (e) {}
       try { await db.ref(`publicProfiles/${userId}`).remove(); } catch (e) {}
       try { await db.ref(`owners/${userId}`).remove(); } catch (e) {}
     }
 
     async function dbSendMessage(userId, text, attachments = []) {
+      const metaList = [];
+
+      // حفظ بيانات الملفات الكبيرة في عقدة منفصلة ليبقى تحميل صندوق الرسائل سريعاً جداً
+      for (const att of attachments) {
+        if (att.type === "file") {
+          const attId = `f_${Date.now()}_${generateShortCode(5)}`;
+          await db.ref(`attachmentData/${userId}/${attId}`).set({
+            dataUrl: att.dataUrl,
+            mime: att.mime || "application/octet-stream",
+            compressed: Boolean(att.compressed)
+          });
+          metaList.push({
+            id: attId,
+            type: "file",
+            name: att.name,
+            mime: att.mime || "application/octet-stream",
+            size: att.size,
+            originalSize: att.originalSize || att.size,
+            storedSize: att.storedSize || att.size,
+            compressed: Boolean(att.compressed),
+            separateData: true
+          });
+        } else {
+          metaList.push({
+            type: "image",
+            name: att.name,
+            mime: att.mime || "image/jpeg",
+            size: att.size,
+            dataUrl: att.dataUrl
+          });
+        }
+      }
+
       const payload = {
         text: text || "",
         createdAt: Date.now(),
         read: false
       };
-      if (attachments.length > 0) {
-        payload.attachments = attachments.map(a => ({
-          type: a.type,
-          name: a.name,
-          mime: a.mime,
-          size: a.size,
-          dataUrl: a.dataUrl
-        }));
-      }
+      if (metaList.length > 0) payload.attachments = metaList;
       await db.ref(`messages/${userId}`).push(payload);
+    }
+
+    async function dbFetchFileData(userId, attId) {
+      const snap = await db.ref(`attachmentData/${userId}/${attId}`).once("value");
+      return snap.exists() ? snap.val() : null;
     }
 
     function dbSubscribeMessages(userId, onChange) {
@@ -1183,11 +1228,18 @@
       await db.ref(`messages/${userId}/${msgId}/read`).set(Boolean(read));
     }
 
-    async function dbDeleteMessage(userId, msgId) {
-      await db.ref(`messages/${userId}/${msgId}`).remove();
+    async function dbDeleteMessage(userId, msg) {
+      if (Array.isArray(msg.attachments)) {
+        for (const att of msg.attachments) {
+          if (att && att.separateData && att.id) {
+            try { await db.ref(`attachmentData/${userId}/${att.id}`).remove(); } catch (e) {}
+          }
+        }
+      }
+      await db.ref(`messages/${userId}/${msg.id}`).remove();
     }
 
-    /* إرسال النصوص والصور والملفات إلى بوت تليجرام */
+    /* إرسال النصوص والصور والملفات إلى تليجرام */
     async function sendToTelegramText(botToken, chatId, text) {
       const url = `https://api.telegram.org/bot${encodeURIComponent(botToken.trim())}/sendMessage`;
       const res = await fetch(url, {
@@ -1199,18 +1251,23 @@
       return true;
     }
 
-    async function sendAttachmentToTelegram(botToken, chatId, att, caption = "") {
-      const blob = dataUrlToBlob(att.dataUrl);
+    async function sendAttachmentToTelegram(botToken, chatId, att) {
+      if (att.type === "file" && att.storedSize > MAX_FILE_BYTES) {
+        return false; // أكبر من 20 ميجا حتى بعد الضغط
+      }
+
+      const blob = att.blob ? att.blob : dataUrlToBlob(att.dataUrl);
       const formData = new FormData();
       formData.append("chat_id", chatId.trim());
 
       const isImage = att.type === "image";
       const endpoint = isImage ? "sendPhoto" : "sendDocument";
       const fieldName = isImage ? "photo" : "document";
-      formData.append(fieldName, blob, att.name || (isImage ? "image.jpg" : "file"));
+      const uploadName = att.compressed ? `${att.name}.gz` : (att.name || (isImage ? "image.jpg" : "file"));
 
-      if (caption) {
-        formData.append("caption", caption.slice(0, 1024));
+      formData.append(fieldName, blob, uploadName);
+      if (att.compressed) {
+        formData.append("caption", `تم ضغط الملف "${att.name}" تلقائياً لأنه أكبر من 20 MB. يمكنك تنزيله مفكوك الضغط من الموقع مباشرة.`);
       }
 
       const url = `https://api.telegram.org/bot${encodeURIComponent(botToken.trim())}/${endpoint}`;
@@ -1386,7 +1443,7 @@
         delBtn.innerHTML = `<i data-lucide="trash-2" class="w-4 h-4"></i>`;
         delBtn.addEventListener("click", () => {
           showConfirm("حذف الرسالة", "هل أنت متأكد من حذف هذه الرسالة نهائياً؟", async () => {
-            await dbDeleteMessage(currentAccount.userId, msg.id);
+            await dbDeleteMessage(currentAccount.userId, msg);
             showToast("تم حذف الرسالة", "info");
           });
         });
@@ -1398,7 +1455,6 @@
         topRow.appendChild(actions);
         card.appendChild(topRow);
 
-        // عرض نص الرسالة إن وجد
         if (msg.text) {
           const body = document.createElement("p");
           body.className = "text-slate-800 text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words font-medium";
@@ -1406,10 +1462,9 @@
           card.appendChild(body);
         }
 
-        // عرض المرفقات (صور + ملفات) مع خيار التنزيل عند الضغط
         if (Array.isArray(msg.attachments) && msg.attachments.length > 0) {
           const images = msg.attachments.filter(a => a && a.type === "image" && a.dataUrl);
-          const files = msg.attachments.filter(a => a && a.type !== "image" && a.dataUrl);
+          const files = msg.attachments.filter(a => a && a.type !== "image");
 
           if (images.length > 0) {
             const imgGrid = document.createElement("div");
@@ -1448,8 +1503,8 @@
                     <i data-lucide="file-text" class="w-4 h-4"></i>
                   </div>
                   <div class="min-w-0">
-                    <div class="text-xs sm:text-sm font-bold text-slate-800 truncate"></div>
-                    <div class="text-[11px] text-slate-500"></div>
+                    <div class="file-name-label text-xs sm:text-sm font-bold text-slate-800 truncate"></div>
+                    <div class="file-size-label text-[11px] text-slate-500"></div>
                   </div>
                 </div>
                 <span class="inline-flex items-center gap-1 text-xs font-bold text-sky-700 shrink-0">
@@ -1457,8 +1512,10 @@
                   <span>تنزيل</span>
                 </span>
               `;
-              btn.querySelector(".truncate").textContent = att.name || "ملف مرفق";
-              btn.querySelector(".text-\\[11px\\]").textContent = formatFileSize(att.size);
+              btn.querySelector(".file-name-label").textContent = att.name || "ملف مرفق";
+              btn.querySelector(".file-size-label").textContent = att.compressed
+                ? `${formatFileSize(att.originalSize || att.size)} • مضغوط تلقائياً`
+                : formatFileSize(att.size);
               btn.addEventListener("click", () => openAttachmentModal(att));
               fileWrap.appendChild(btn);
             });
@@ -1553,6 +1610,61 @@
       document.getElementById("brandHomeBtn").addEventListener("click", () => {
         if (currentAccount) enterInboxView();
         else showView("viewCreate");
+      });
+
+      // زر التنزيل داخل مودال المرفقات (مع فك الضغط التلقائي للملفات المضغوطة!)
+      document.getElementById("attachmentDownloadBtn").addEventListener("click", async () => {
+        const att = activeModalAttachment;
+        if (!att) return;
+
+        const btn = document.getElementById("attachmentDownloadBtn");
+        const label = document.getElementById("attachmentDownloadLabel");
+        const oldLabel = label.textContent;
+        btn.disabled = true;
+        label.textContent = "جاري التحضير...";
+
+        try {
+          if (att.type === "image") {
+            const blob = dataUrlToBlob(att.dataUrl);
+            triggerBlobDownload(blob, att.name || "image.jpg");
+            return;
+          }
+
+          let dataUrl = att.dataUrl;
+          let mime = att.mime || "application/octet-stream";
+          let isCompressed = Boolean(att.compressed);
+
+          if (!dataUrl && att.separateData && att.id && currentAccount) {
+            const remote = await dbFetchFileData(currentAccount.userId, att.id);
+            if (!remote || !remote.dataUrl) {
+              showToast("تعذر العثور على الملف", "error");
+              return;
+            }
+            dataUrl = remote.dataUrl;
+            mime = remote.mime || mime;
+            isCompressed = Boolean(remote.compressed);
+          }
+
+          let finalBlob = dataUrlToBlob(dataUrl);
+          if (isCompressed && typeof DecompressionStream !== "undefined") {
+            label.textContent = "جاري فك الضغط...";
+            finalBlob = await decompressBlobGzip(finalBlob, mime);
+            triggerBlobDownload(finalBlob, att.name || "file");
+          } else if (isCompressed) {
+            // في حال عدم دعم المتصفح لفك الضغط التلقائي
+            triggerBlobDownload(finalBlob, `${att.name || "file"}.gz`);
+          } else {
+            triggerBlobDownload(finalBlob, att.name || "file");
+          }
+
+          showToast("بدأ تنزيل الملف", "success");
+        } catch (err) {
+          console.error(err);
+          showToast("تعذر تنزيل الملف", "error");
+        } finally {
+          btn.disabled = false;
+          label.textContent = oldLabel;
+        }
       });
 
       // رفع صورة الحساب
@@ -1869,10 +1981,15 @@
         sendFileInput.click();
       });
 
+      // رفع الصور (حد أقصى 5 ميجابايت للصورة)
       sendImageInput.addEventListener("change", async () => {
         const files = Array.from(sendImageInput.files || []);
         for (const file of files) {
           if (!file.type.startsWith("image/")) continue;
+          if (file.size > MAX_IMAGE_BYTES) {
+            showToast(`الصورة "${file.name}" أكبر من 5 ميجابايت`, "error");
+            continue;
+          }
           try {
             const dataUrl = await resizeImageToDataUrl(file, 1000, 0.72);
             const approxBytes = Math.round((dataUrl.length * 3) / 4);
@@ -1893,27 +2010,48 @@
         renderPendingAttachments();
       });
 
+      // رفع أي نوع ملف (حد أقصى 20 ميجابايت، ولو أكبر يضغط تلقائياً بـ Gzip)
       sendFileInput.addEventListener("change", async () => {
         const files = Array.from(sendFileInput.files || []);
+        const submitLabel = document.getElementById("sendSubmitLabel");
+        const prevLabel = submitLabel.textContent;
+
         for (const file of files) {
-          if (file.size > MAX_FILE_SIZE_BYTES) {
-            showToast(`الملف "${file.name}" أكبر من 5 ميجابايت`, "error");
-            continue;
-          }
           try {
-            const dataUrl = await readFileAsDataUrl(file);
+            let finalBlob = file;
+            let compressed = false;
+
+            if (file.size > MAX_FILE_BYTES) {
+              if (typeof CompressionStream === "undefined") {
+                showToast(`الملف "${file.name}" أكبر من 20 ميجابايت والمتصفح لا يدعم الضغط التلقائي`, "error");
+                continue;
+              }
+              submitLabel.textContent = "جاري ضغط الملف...";
+              showToast(`الملف أكبر من 20 MB، جاري ضغط "${file.name}" تلقائياً...`, "info");
+              finalBlob = await compressBlobGzip(file);
+              compressed = true;
+              showToast(`تم الضغط: ${formatFileSize(file.size)} ← ${formatFileSize(finalBlob.size)}`, "success");
+            }
+
+            const dataUrl = await blobToDataUrl(finalBlob);
             pendingAttachments.push({
               id: "att_" + Date.now() + "_" + generateShortCode(4),
               type: "file",
               name: file.name || "file",
               mime: file.type || "application/octet-stream",
               size: file.size,
+              originalSize: file.size,
+              storedSize: finalBlob.size,
+              compressed,
+              blob: finalBlob,
               dataUrl
             });
           } catch (err) {
-            showToast(`تعذر قراءة الملف: ${file.name}`, "error");
+            console.error(err);
+            showToast(`تعذر تجهيز الملف: ${file.name}`, "error");
           }
         }
+        submitLabel.textContent = prevLabel;
         sendFileInput.value = "";
         document.getElementById("sendError").textContent = "";
         renderPendingAttachments();
@@ -1950,10 +2088,8 @@
         const attachmentsToSend = [...pendingAttachments];
 
         try {
-          // 1. حفظ الرسالة والمرفقات في Firebase Realtime Database
           await dbSendMessage(activeRecipientId, text, attachmentsToSend);
 
-          // 2. إرسال نسخة إلى تليجرام إن كان مربوطاً (نص + جميع الصور والملفات)
           if (
             activeRecipientProfile?.telegramEnabled &&
             activeRecipientProfile?.botToken &&
@@ -1971,7 +2107,10 @@
 
             for (const att of attachmentsToSend) {
               try {
-                await sendAttachmentToTelegram(activeRecipientProfile.botToken, activeRecipientProfile.chatId, att);
+                const sent = await sendAttachmentToTelegram(activeRecipientProfile.botToken, activeRecipientProfile.chatId, att);
+                if (!sent) {
+                  showToast(`"${att.name}" حُفظ بالموقع لكنه ما زال أكبر من 20 MB لتليجرام`, "info");
+                }
               } catch (mediaErr) {
                 console.warn("Telegram media error:", mediaErr);
               }
