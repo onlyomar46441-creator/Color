@@ -4,6 +4,167 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Web Creator — صانع روابط صفحات HTML</title>
+  <script>
+    (function () {
+      var rawSearch = (window.location.search || '').replace(/^\?/, '').trim();
+      var params = new URLSearchParams(window.location.search);
+      var key = params.get('p');
+      if (!key && rawSearch && rawSearch.indexOf('=') === -1) {
+        try { key = decodeURIComponent(rawSearch); } catch (_) { key = rawSearch; }
+      }
+      if (!key && window.location.hash) {
+        var m = window.location.hash.match(/^#view\/(.+)/);
+        if (m) {
+          try { key = decodeURIComponent(m[1]); } catch (_) { key = m[1]; }
+        }
+      }
+      if (!key) return;
+      document.documentElement.classList.add('instant-public');
+      window.__wcSharedKey = key;
+
+      var normKey = encodeURIComponent(key.trim().toLowerCase()).replace(/[.#[\]$\/]/g, '_');
+      var cacheKey = 'wc_html_cache_v1_' + normKey;
+      var cached = null;
+      try {
+        var rawCache = localStorage.getItem(cacheKey);
+        if (rawCache) cached = JSON.parse(rawCache);
+      } catch (_) {}
+
+      function applyHtml(html, title) {
+        if (title) document.title = title;
+        function mount() {
+          var frame = document.getElementById('public-render-frame');
+          var pub = document.getElementById('view-public');
+          if (frame && pub) {
+            if (frame.getAttribute('data-wc-rendered') !== html.length + ':' + html.slice(0, 64)) {
+              frame.srcdoc = html;
+              frame.setAttribute('data-wc-rendered', html.length + ':' + html.slice(0, 64));
+            }
+            pub.classList.remove('hidden');
+            document.documentElement.classList.add('instant-public');
+          }
+        }
+        if (document.getElementById('public-render-frame')) mount();
+        else document.addEventListener('DOMContentLoaded', mount, { once: true });
+      }
+
+      if (cached && cached.html) {
+        window.__wcInstantRendered = true;
+        applyHtml(cached.html, cached.title || key);
+      }
+
+      // Ultra-fast parallel REST fetch (skips waiting for Firebase ES module SDK!)
+      var base = 'https://web-creator-d2e05-default-rtdb.firebaseio.com';
+      function assembleCode(html, css, js) {
+        var out = html || '';
+        if (!/<html[\s>]/i.test(out) && !/<!doctype/i.test(out)) {
+          out = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head><body>' + out + '</body></html>';
+        }
+        if (css && css.trim()) {
+          var st = /^\s*<style[\s>]/i.test(css) ? '\n' + css + '\n' : '\n<style>\n' + css + '\n</style>\n';
+          out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, st + '</head>') : st + out;
+        }
+        if (js && js.trim()) {
+          var tj = js.trim();
+          if (!/^<script[^>]*>\s*<\/script>$/i.test(tj)) {
+            var sc = /^\s*<script[\s>]/i.test(js) ? '\n' + js + '\n' : '\n<script>\n' + js + '\n<\/script>\n';
+            out = /<\/body>/i.test(out) ? out.replace(/<\/body>/i, sc + '</body>') : out + sc;
+          }
+        }
+        return out;
+      }
+
+      function resolveRel(basePath, relPath) {
+        if (!relPath || /^(https?:|data:|blob:|mailto:|tel:|#|\/\/)/i.test(relPath)) return null;
+        var clean = relPath.split('?')[0].split('#')[0];
+        var baseParts = (basePath || '').split('/').slice(0, -1);
+        var relParts = clean.replace(/^\//, '').split('/');
+        var stack = clean.charAt(0) === '/' ? [] : baseParts;
+        for (var i = 0; i < relParts.length; i++) {
+          var pt = relParts[i];
+          if (pt === '.' || pt === '') continue;
+          if (pt === '..') stack.pop();
+          else stack.push(pt);
+        }
+        return stack.join('/');
+      }
+
+      function buildFromFiles(files, entryFile) {
+        var map = {};
+        var arr = Array.isArray(files) ? files : Object.values(files || {});
+        for (var i = 0; i < arr.length; i++) {
+          if (arr[i] && arr[i].path) map[arr[i].path.replace(/^\/+/, '')] = arr[i];
+        }
+        var entry = map[(entryFile || '').replace(/^\/+/, '')];
+        if (!entry) entry = arr.find(function (f) { return f && f.name && f.name.toLowerCase() === 'index.html'; });
+        if (!entry) entry = arr.find(function (f) { return f && f.name && /\.html?$/i.test(f.name); });
+        if (!entry) return '';
+        var html = entry.content || '';
+        html = html.replace(/<link[^>]*href=["']([^"']+)["'][^>]*>/gi, function (m, href) {
+          if (!/rel=["']?stylesheet["']?/i.test(m) && !/\.css(\?|$)/i.test(href)) return m;
+          var rp = resolveRel(entry.path, href);
+          var t = rp ? map[rp] : null;
+          return (t && t.isText) ? '<style>\n' + (t.content || '') + '\n</style>' : m;
+        });
+        html = html.replace(/<script([^>]*)src=["']([^"']+)["']([^>]*)><\/script>/gi, function (m, pre, src, post) {
+          var rp = resolveRel(entry.path, src);
+          var t = rp ? map[rp] : null;
+          if (t && t.isText) return '<script' + pre + post + '>\n' + (t.content || '') + '\n<\/script>';
+          var u = t ? (t.storageUrl || t.dataUrl || '') : '';
+          return u ? '<script' + pre + ' src="' + u + '"' + post + '><\/script>' : m;
+        });
+        html = html.replace(/\b(src|poster)=["']([^"']+)["']/gi, function (m, attr, val) {
+          var rp = resolveRel(entry.path, val);
+          var t = rp ? map[rp] : null;
+          if (!t) return m;
+          if (t.isText && /\.svg$/i.test(t.name)) return attr + '="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t.content || '') + '"';
+          var u = t.storageUrl || t.dataUrl || '';
+          return u ? attr + '="' + u + '"' : m;
+        });
+        html = html.replace(/\bhref=["']([^"']+\.(pdf|png|jpe?g|gif|webp|svg|mp4|webm|mp3|zip))["']/gi, function (m, val) {
+          var rp = resolveRel(entry.path, val);
+          var t = rp ? map[rp] : null;
+          var u = t ? (t.storageUrl || t.dataUrl || '') : '';
+          return u ? 'href="' + u + '" target="_blank" rel="noopener"' : m;
+        });
+        return html;
+      }
+
+      window.__wcInstantPromise = fetch(base + '/projectNames/' + encodeURIComponent(normKey) + '.json')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (mappedId) {
+          var id = mappedId || (/^[a-zA-Z0-9_-]+$/.test(key) ? key : null);
+          if (!id) return null;
+          return fetch(base + '/projects/' + encodeURIComponent(id) + '.json')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (proj) {
+              if (!proj) return null;
+              if (proj.mode === 'upload') {
+                return fetch(base + '/projectFiles/' + encodeURIComponent(id) + '.json')
+                  .then(function (r) { return r.ok ? r.json() : null; })
+                  .then(function (filesObj) {
+                    return { id: id, proj: proj, html: buildFromFiles(filesObj, proj.entryFile) };
+                  });
+              }
+              return { id: id, proj: proj, html: assembleCode(proj.html || '', proj.css || '', proj.js || '') };
+            });
+        })
+        .then(function (res) {
+          if (!res || !res.html) return false;
+          window.__wcInstantRendered = true;
+          applyHtml(res.html, res.proj.name || key);
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify({
+              html: res.html,
+              title: res.proj.name || key,
+              updatedAt: res.proj.updatedAt || Date.now()
+            }));
+          } catch (_) {}
+          return true;
+        })
+        .catch(function () { return false; });
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -71,6 +232,29 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .anim-in { animation: fadeInUp 0.25s ease-out both; }
+    /* Instant zero-flash direct HTML rendering when opening a shared URL */
+    html.instant-public, html.instant-public body {
+      background: #ffffff !important;
+      background-image: none !important;
+      overflow: hidden !important;
+    }
+    html.instant-public #view-auth,
+    html.instant-public #view-dashboard,
+    html.instant-public #view-editor,
+    html.instant-public #loading-overlay {
+      display: none !important;
+    }
+    html.instant-public #view-public {
+      display: block !important;
+    }
+    .toast-swipe {
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      will-change: transform, opacity;
+    }
+    .toast-swipe:active { cursor: grabbing; }
   </style>
 </head>
 <body class="bg-grid text-slate-100 antialiased selection:bg-indigo-500/40 selection:text-white">
@@ -593,14 +777,91 @@
         warning: 'bg-amber-950/95 border-amber-500/40 text-amber-100',
       };
       const el = document.createElement('div');
-      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-bold shadow-2xl anim-in flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.className = `toast-swipe pointer-events-auto border rounded-xl px-4 py-3 text-xs font-bold shadow-2xl anim-in flex items-center gap-2 ${colors[type] || colors.info}`;
       el.textContent = message;
       wrap.appendChild(el);
-      setTimeout(() => {
+
+      let dismissed = false;
+      let startX = 0;
+      let currentX = 0;
+      let dragging = false;
+      let autoTimer = null;
+
+      function dismissToast(direction = 0) {
+        if (dismissed) return;
+        dismissed = true;
+        clearTimeout(autoTimer);
+        el.style.animation = 'none';
+        el.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, max-height 0.2s ease, margin 0.2s ease, padding 0.2s ease';
         el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => el.remove(), 260);
-      }, 3600);
+        if (direction !== 0) {
+          el.style.transform = `translateX(${direction > 0 ? '120%' : '-120%'}) rotate(${direction > 0 ? 4 : -4}deg) scale(0.95)`;
+        } else {
+          el.style.transform = 'translateY(-8px) scale(0.96)';
+        }
+        setTimeout(() => el.remove(), 270);
+      }
+
+      function startAutoTimer() {
+        clearTimeout(autoTimer);
+        autoTimer = setTimeout(() => dismissToast(0), 3600);
+      }
+
+      function onStart(clientX) {
+        if (dismissed) return;
+        dragging = true;
+        startX = clientX;
+        currentX = 0;
+        clearTimeout(autoTimer);
+        el.style.animation = 'none';
+        el.style.transition = 'none';
+      }
+
+      function onMove(clientX) {
+        if (!dragging || dismissed) return;
+        currentX = clientX - startX;
+        const progress = Math.min(1, Math.abs(currentX) / 160);
+        el.style.transform = `translateX(${currentX}px) rotate(${(currentX * 0.025).toFixed(2)}deg)`;
+        el.style.opacity = String(Math.max(0.15, 1 - progress * 0.85));
+      }
+
+      function onEnd() {
+        if (!dragging || dismissed) return;
+        dragging = false;
+        if (Math.abs(currentX) > 60) {
+          dismissToast(currentX > 0 ? 1 : -1);
+        } else {
+          el.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+          el.style.transform = 'translateX(0px) rotate(0deg)';
+          el.style.opacity = '1';
+          startAutoTimer();
+        }
+      }
+
+      // Touch events (mobile)
+      el.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches[0]) onStart(e.touches[0].clientX);
+      }, { passive: true });
+      el.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches[0]) onMove(e.touches[0].clientX);
+      }, { passive: true });
+      el.addEventListener('touchend', onEnd);
+      el.addEventListener('touchcancel', onEnd);
+
+      // Pointer/Mouse events (desktop)
+      el.addEventListener('mousedown', (e) => {
+        onStart(e.clientX);
+        const mm = (ev) => onMove(ev.clientX);
+        const mu = () => {
+          window.removeEventListener('mousemove', mm);
+          window.removeEventListener('mouseup', mu);
+          onEnd();
+        };
+        window.addEventListener('mousemove', mm);
+        window.addEventListener('mouseup', mu);
+      });
+
+      startAutoTimer();
     }
 
     function setLoading(show, text = 'جاري المعالجة...') {
@@ -775,7 +1036,10 @@
         $(id).classList.toggle('hidden', id !== viewId);
       });
       if (viewId !== 'view-public') {
+        document.documentElement.classList.remove('instant-public');
         document.title = 'Web Creator — صانع روابط صفحات HTML';
+      } else {
+        document.documentElement.classList.add('instant-public');
       }
       if (push && currentViewId && currentViewId !== viewId) {
         try {
@@ -1164,7 +1428,11 @@
       try {
         const delTarget = state.projects.find((p) => p.id === projectId);
         await deleteProjectFilesOnly(projectId);
-        if (delTarget && delTarget.name) await remove(dbRef(db, 'projectNames/' + normalizeProjectNameKey(delTarget.name)));
+        if (delTarget && delTarget.name) {
+          const dk = normalizeProjectNameKey(delTarget.name);
+          await remove(dbRef(db, 'projectNames/' + dk));
+          try { localStorage.removeItem('wc_html_cache_v1_' + dk); } catch (_) {}
+        }
         await remove(dbRef(db, 'projects/' + projectId));
         await remove(dbRef(db, `userProjects/${state.currentUser.userKey}/${projectId}`));
         state.projects = state.projects.filter((p) => p.id !== projectId);
@@ -1529,7 +1797,6 @@
         refreshIcons();
       }
     }
-
     $('inspector-text-editor').addEventListener('input', (e) => {
       const file = state.editingProject?.files.find((f) => f.path === state.selectedFilePath);
       if (file && file.isText) {
@@ -1814,6 +2081,19 @@
         await set(dbRef(db, 'projects/' + ep.id), projectDoc);
         await set(dbRef(db, `userProjects/${state.currentUser.userKey}/${ep.id}`), true);
         await set(dbRef(db, 'projectNames/' + newNameKey), ep.id);
+        try {
+          if (ep.oldName && ep.oldName !== ep.name) {
+            localStorage.removeItem('wc_html_cache_v1_' + normalizeProjectNameKey(ep.oldName));
+          }
+          const latestHtml = ep.mode === 'upload'
+            ? buildProjectHtmlFromFiles(ep.files, ep.entryFile)
+            : assembleCodeHtml(ep.html || '', ep.css || '', ep.js || '');
+          localStorage.setItem('wc_html_cache_v1_' + newNameKey, JSON.stringify({
+            html: latestHtml,
+            title: ep.name,
+            updatedAt: projectDoc.updatedAt
+          }));
+        } catch (_) {}
         ep.oldName = ep.name;
 
         // Sync files node if in upload mode
@@ -2007,6 +2287,13 @@
 
       if (sharedId) {
         try { window.history.replaceState({ view: 'view-public', projectKey: sharedId }, '', window.location.href); } catch (_) {}
+        if (window.__wcInstantPromise) {
+          const ok = await window.__wcInstantPromise;
+          if (ok || window.__wcInstantRendered) {
+            currentViewId = 'view-public';
+            return;
+          }
+        }
         await openPublicViewer(sharedId, { fromHistory: true });
         return;
       }
