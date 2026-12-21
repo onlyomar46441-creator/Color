@@ -768,12 +768,45 @@
       return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     }
 
-    function showView(viewId) {
+    let currentViewId = null;
+
+    function showView(viewId, { push = true, projectKey = null } = {}) {
       ['view-auth', 'view-dashboard', 'view-editor', 'view-public'].forEach((id) => {
         $(id).classList.toggle('hidden', id !== viewId);
       });
+      if (viewId !== 'view-public') {
+        document.title = 'Web Creator — صانع روابط صفحات HTML';
+      }
+      if (push && currentViewId && currentViewId !== viewId) {
+        try {
+          window.history.pushState(
+            { view: viewId, projectKey: projectKey || null },
+            '',
+            window.location.href.split('#')[0]
+          );
+        } catch (_) {}
+      }
+      currentViewId = viewId;
       refreshIcons();
     }
+
+    window.addEventListener('popstate', async (e) => {
+      const target = e.state && e.state.view;
+      if (target === 'view-public' && e.state.projectKey) {
+        await openPublicViewer(e.state.projectKey, { fromHistory: true });
+        return;
+      }
+      if (target === 'view-editor' && state.editingProject) {
+        showView('view-editor', { push: false });
+        return;
+      }
+      if (state.currentUser) {
+        showView('view-dashboard', { push: false });
+        renderProjects();
+      } else {
+        showView('view-auth', { push: false });
+      }
+    });
 
     function updateAvatarEl(el, url, username) {
       el.innerHTML = '';
@@ -1114,7 +1147,7 @@
     });
 
     async function deleteProjectFilesOnly(projectId) {
-      const filesSnap = await get(dbRef(db, 'projectFiles/' + resolvedId));
+      const filesSnap = await get(dbRef(db, 'projectFiles/' + projectId));
       if (filesSnap.exists()) {
         const map = filesSnap.val() || {};
         for (const fd of Object.values(map)) {
@@ -1862,32 +1895,64 @@
       if (state.lastShareProjectId) openPublicViewer(state.lastShareProjectId);
     });
 
-    // ============ PUBLIC VIEWER (?p=...) ============
-    async function openPublicViewer(projectId) {
+    // ============ PUBLIC VIEWER (?ProjectName or ?p=id) ============
+    async function openPublicViewer(projectId, { fromHistory = false } = {}) {
       setLoading(true, 'جاري تحميل الصفحة...');
       try {
-        let resolvedId = projectId;
-        let snap = await get(dbRef(db, 'projects/' + resolvedId));
-        if (!snap.exists()) {
-          const nameMapSnap = await get(dbRef(db, 'projectNames/' + normalizeProjectNameKey(projectId)));
+        const rawKey = (projectId || '').trim();
+        let resolvedId = null;
+        let snap = null;
+
+        // 1) Try exact project name lookup first (for ?S4 links)
+        if (rawKey) {
+          const nameMapSnap = await get(dbRef(db, 'projectNames/' + normalizeProjectNameKey(rawKey)));
           if (nameMapSnap.exists()) {
-            resolvedId = nameMapSnap.val();
-            snap = await get(dbRef(db, 'projects/' + resolvedId));
+            const mappedId = nameMapSnap.val();
+            if (mappedId) {
+              const s2 = await get(dbRef(db, 'projects/' + mappedId));
+              if (s2.exists()) {
+                resolvedId = mappedId;
+                snap = s2;
+              }
+            }
           }
         }
-        if (!snap.exists()) {
+
+        // 2) Fallback: direct project ID lookup only if safe RTDB key
+        if (!snap && /^[a-zA-Z0-9_-]+$/.test(rawKey)) {
+          const s1 = await get(dbRef(db, 'projects/' + rawKey));
+          if (s1.exists()) {
+            resolvedId = rawKey;
+            snap = s1;
+          }
+        }
+
+        // 3) Fallback: scan user's projects by name (handles older projects saved before projectNames index)
+        if (!snap && state.projects && state.projects.length > 0) {
+          const match = state.projects.find((p) => (p.name || '').trim().toLowerCase() === rawKey.toLowerCase());
+          if (match) {
+            const s3 = await get(dbRef(db, 'projects/' + match.id));
+            if (s3.exists()) {
+              resolvedId = match.id;
+              snap = s3;
+            }
+          }
+        }
+
+        if (!snap || !snap.exists()) {
           showToast('عذراً، هذا الرابط غير صالح أو تم حذف المشروع.', 'error');
-          if (state.currentUser) showView('view-dashboard');
-          else showView('view-auth');
+          if (state.currentUser) showView('view-dashboard', { push: false });
+          else showView('view-auth', { push: false });
           return;
         }
+
         const p = snap.val();
         if (p.name) document.title = p.name;
         state.lastShareUrl = buildShareUrl(p.name || resolvedId);
 
         let html = '';
         if (p.mode === 'upload') {
-          const filesSnap = await get(dbRef(db, 'projectFiles/' + projectId));
+          const filesSnap = await get(dbRef(db, 'projectFiles/' + resolvedId));
           const files = filesSnap.exists() ? Object.values(filesSnap.val() || {}) : [];
           html = buildProjectHtmlFromFiles(files, p.entryFile);
         } else {
@@ -1895,7 +1960,7 @@
         }
 
         $('public-render-frame').srcdoc = html;
-        showView('view-public');
+        showView('view-public', { push: !fromHistory, projectKey: p.name || resolvedId });
       } catch (err) {
         console.error(err);
         showToast('حدث خطأ أثناء تحميل الصفحة.', 'error');
@@ -1941,14 +2006,17 @@
       }
 
       if (sharedId) {
-        await openPublicViewer(sharedId);
+        try { window.history.replaceState({ view: 'view-public', projectKey: sharedId }, '', window.location.href); } catch (_) {}
+        await openPublicViewer(sharedId, { fromHistory: true });
         return;
       }
 
       if (state.currentUser) {
+        try { window.history.replaceState({ view: 'view-dashboard' }, '', window.location.href); } catch (_) {}
         await enterDashboard();
       } else {
-        showView('view-auth');
+        try { window.history.replaceState({ view: 'view-auth' }, '', window.location.href); } catch (_) {}
+        showView('view-auth', { push: false });
       }
     }
 
