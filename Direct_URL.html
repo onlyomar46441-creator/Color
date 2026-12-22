@@ -4,6 +4,246 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Direct URL — استضافة وروابط مباشرة للملفات</title>
+  <script>
+    (function () {
+      var rawSearch = window.location.search;
+      if (!rawSearch || rawSearch.length <= 1) return;
+      var qPart = rawSearch.substring(1);
+      var qIdx = qPart.indexOf("?");
+      if (qIdx === -1) return;
+
+      var username = decodeURIComponent(qPart.slice(0, qIdx));
+      var filename = decodeURIComponent(qPart.slice(qIdx + 1));
+      if (!username || !filename) return;
+
+      window.__DIRECT_FAST_MODE__ = true;
+      document.title = filename;
+
+      function encodeKeyFast(str) {
+        var bytes = new TextEncoder().encode(str);
+        var bin = "";
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function base64ToBytes(b64) {
+        var bin = atob(b64);
+        var len = bin.length;
+        var out = new Uint8Array(len);
+        for (var i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function extOf(name) {
+        var i = name.lastIndexOf(".");
+        return (i === -1 || i === name.length - 1) ? "" : name.slice(i + 1).toLowerCase();
+      }
+
+      function guessMimeFast(name, fallback) {
+        var map = {
+          html: "text/html; charset=utf-8", htm: "text/html; charset=utf-8",
+          css: "text/css; charset=utf-8", js: "application/javascript; charset=utf-8",
+          mjs: "application/javascript; charset=utf-8", json: "application/json; charset=utf-8",
+          xml: "application/xml; charset=utf-8", txt: "text/plain; charset=utf-8",
+          md: "text/plain; charset=utf-8", csv: "text/csv; charset=utf-8",
+          jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif",
+          webp: "image/webp", svg: "image/svg+xml", bmp: "image/bmp",
+          ico: "image/x-icon", avif: "image/avif",
+          mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/mp4",
+          mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4", flac: "audio/flac",
+          pdf: "application/pdf", zip: "application/zip"
+        };
+        return map[extOf(name)] || fallback || "application/octet-stream";
+      }
+
+      function renderBytes(meta, activeUrl, rawBytes, isHtmlText, rawText) {
+        var ext = extOf(filename);
+        var mime = (meta && meta.mimeType) || guessMimeFast(filename);
+
+        if (ext === "html" || ext === "htm" || mime.indexOf("text/html") === 0) {
+          if (rawText !== null && rawText !== undefined) {
+            document.open();
+            document.write(rawText);
+            document.close();
+            return;
+          }
+          if (rawBytes) {
+            var htmlStr = new TextDecoder("utf-8").decode(rawBytes);
+            document.open();
+            document.write(htmlStr);
+            document.close();
+            return;
+          }
+          document.body.innerHTML = '<iframe src="' + activeUrl + '" style="position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;"></iframe>';
+          return;
+        }
+
+        document.documentElement.style.cssText = "margin:0;padding:0;background:#000;height:100%;";
+        document.body.style.cssText = "margin:0;padding:0;background:#000;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;color:#f1f5f9;";
+
+        if (["jpg","jpeg","png","gif","webp","svg","bmp","ico","avif"].indexOf(ext) !== -1 || mime.indexOf("image/") === 0) {
+          document.body.innerHTML = "";
+          var img = document.createElement("img");
+          img.src = activeUrl;
+          img.alt = filename;
+          img.style.cssText = "max-width:100vw;max-height:100vh;object-fit:contain;display:block;";
+          document.body.appendChild(img);
+          return;
+        }
+
+        if (["mp4","webm","ogg","mov","m4v","mkv"].indexOf(ext) !== -1 || mime.indexOf("video/") === 0) {
+          document.body.innerHTML = "";
+          var v = document.createElement("video");
+          v.src = activeUrl;
+          v.controls = true;
+          v.autoplay = true;
+          v.style.cssText = "max-width:100vw;max-height:100vh;display:block;background:#000;";
+          document.body.appendChild(v);
+          return;
+        }
+
+        if (["mp3","wav","m4a","flac","aac","oga"].indexOf(ext) !== -1 || mime.indexOf("audio/") === 0) {
+          document.body.innerHTML = "";
+          var a = document.createElement("audio");
+          a.src = activeUrl;
+          a.controls = true;
+          a.autoplay = true;
+          a.style.cssText = "width:min(92vw,420px);";
+          document.body.appendChild(a);
+          return;
+        }
+
+        if (ext === "pdf" || mime === "application/pdf") {
+          document.body.innerHTML = "";
+          var emb = document.createElement("embed");
+          emb.src = activeUrl;
+          emb.type = "application/pdf";
+          emb.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;border:0;";
+          document.body.appendChild(emb);
+          return;
+        }
+
+        var textExts = ["txt","css","js","mjs","ts","json","xml","csv","md","py","php","sql","log","ini","yaml","yml","sh","c","cpp","java","env"];
+        if ((textExts.indexOf(ext) !== -1 || mime.indexOf("text/") === 0 || mime === "application/json" || mime === "application/javascript") && rawBytes) {
+          document.body.style.cssText = "margin:0;padding:16px;background:#0b1020;color:#e2e8f0;font-family:JetBrains Mono,monospace;display:block;direction:ltr;";
+          var pre = document.createElement("pre");
+          pre.style.cssText = "margin:0;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.6;";
+          pre.textContent = new TextDecoder("utf-8").decode(rawBytes);
+          document.body.innerHTML = "";
+          document.body.appendChild(pre);
+          return;
+        }
+
+        // Any other file type: open / trigger direct download immediately
+        document.body.innerHTML = "";
+        var wrap = document.createElement("div");
+        wrap.style.cssText = "text-align:center;padding:24px;";
+        var link = document.createElement("a");
+        link.href = activeUrl;
+        link.download = filename;
+        link.textContent = filename;
+        link.style.cssText = "display:inline-block;padding:12px 24px;border-radius:12px;background:#4f46e5;color:#fff;text-decoration:none;font-weight:600;font-size:14px;";
+        wrap.appendChild(link);
+        document.body.appendChild(wrap);
+        try { link.click(); } catch (_) {}
+      }
+
+      var dbBase = "https://direct-url-4779c-default-rtdb.firebaseio.com";
+      var userKey = encodeKeyFast(username);
+      var fileKey = encodeKeyFast(filename);
+      var cacheKey = "https://direct-url-cache.local/" + userKey + "/" + fileKey;
+      var renderedFromCache = false;
+
+      function onDomReady(fn) {
+        if (document.body) fn();
+        else document.addEventListener("DOMContentLoaded", fn, { once: true });
+      }
+
+      // 1) Try Cache API for true 0ms instant open on repeat visits
+      if ("caches" in window) {
+        caches.open("direct-url-v1").then(function (cache) {
+          return cache.match(cacheKey);
+        }).then(function (cached) {
+          if (!cached) return;
+          return cached.json().then(function (payload) {
+            if (!payload || !payload.meta) return;
+            renderedFromCache = true;
+            var mime = payload.meta.mimeType || guessMimeFast(filename);
+            if (payload.meta.storageType === "storage" && payload.meta.downloadURL) {
+              onDomReady(function () { renderBytes(payload.meta, payload.meta.downloadURL, null, false, null); });
+            } else if (payload.base64) {
+              var bytes = base64ToBytes(payload.base64);
+              var url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+              onDomReady(function () { renderBytes(payload.meta, url, bytes, false, null); });
+            }
+          });
+        }).catch(function () {});
+      }
+
+      // 2) Parallel REST fetch (metadata + chunks simultaneously) — skips entire Firebase JS SDK!
+      var metaPromise = fetch(dbBase + "/files/" + userKey + "/" + fileKey + ".json", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; });
+      var chunksPromise = fetch(dbBase + "/fileData/" + userKey + "/" + fileKey + "/chunks.json", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; });
+
+      Promise.all([metaPromise, chunksPromise]).then(function (results) {
+        var meta = results[0];
+        var chunks = results[1];
+        if (!meta) {
+          if (!renderedFromCache) {
+            onDomReady(function () {
+              document.body.style.cssText = "margin:0;background:#090d16;color:#94a3b8;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;";
+              document.body.innerHTML = "404";
+            });
+          }
+          return;
+        }
+
+        var mime = meta.mimeType || guessMimeFast(filename);
+        var base64 = null;
+        if (meta.storageType === "storage" && meta.downloadURL) {
+          if ("caches" in window) {
+            caches.open("direct-url-v1").then(function (c) {
+              c.put(cacheKey, new Response(JSON.stringify({ meta: meta })));
+            }).catch(function () {});
+          }
+          if (!renderedFromCache) {
+            onDomReady(function () {
+              var ext = extOf(filename);
+              if (ext === "html" || ext === "htm" || mime.indexOf("text/html") === 0) {
+                fetch(meta.downloadURL).then(function (r) { return r.text(); }).then(function (t) {
+                  renderBytes(meta, meta.downloadURL, null, true, t);
+                }).catch(function () {
+                  renderBytes(meta, meta.downloadURL, null, false, null);
+                });
+              } else {
+                renderBytes(meta, meta.downloadURL, null, false, null);
+              }
+            });
+          }
+          return;
+        }
+
+        if (chunks) {
+          var keys = Object.keys(chunks).map(Number).sort(function (a, b) { return a - b; });
+          base64 = keys.map(function (k) { return chunks[k]; }).join("");
+        }
+        if (!base64) return;
+
+        if ("caches" in window) {
+          caches.open("direct-url-v1").then(function (c) {
+            c.put(cacheKey, new Response(JSON.stringify({ meta: meta, base64: base64 })));
+          }).catch(function () {});
+        }
+
+        if (!renderedFromCache) {
+          var bytes = base64ToBytes(base64);
+          var blobUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+          onDomReady(function () { renderBytes(meta, blobUrl, bytes, false, null); });
+        }
+      }).catch(function () {});
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -100,6 +340,26 @@
         <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">حذف الملف</button>
       </div>
     </div>
+  </div>
+
+  <!-- Rename Modal -->
+  <div id="renameModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <form id="renameForm" class="glass rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-700/60 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
+          <i data-lucide="pencil" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white">تغيير اسم الملف</h3>
+      </div>
+      <div>
+        <label for="renameInput" class="block text-xs font-medium text-slate-400 mb-1.5">الاسم الجديد</label>
+        <input id="renameInput" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700/80 font-mono-code text-sm text-white focus:outline-none focus:border-indigo-500" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="renameCancelBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">إلغاء</button>
+        <button id="renameSaveBtn" type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold btn-primary text-white">حفظ</button>
+      </div>
+    </form>
   </div>
 
   <!-- Direct File Viewer Screen (shown for ?user?filename.ext) -->
@@ -217,29 +477,8 @@
 
     <!-- DASHBOARD SCREEN -->
     <main id="dashboardSection" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <!-- Stats & Base Link Banner -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-8 glass rounded-2xl p-5 flex flex-col justify-between gap-3">
-          <div class="flex items-center justify-between gap-3 flex-wrap">
-            <div>
-              <h2 class="text-xl font-bold text-white">أهلاً بك، <span id="dashUsername" class="text-indigo-400"></span></h2>
-              <p class="text-xs sm:text-sm text-slate-400 mt-0.5">رابط صفحتك العامة التي تعرض كل ملفاتك المرفوعة:</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <a id="openPublicProfileBtn" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition">
-                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                فتح الصفحة
-              </a>
-              <button id="copyBaseUrlBtn" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 text-xs font-semibold flex items-center gap-1.5 transition">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                نسخ الرابط
-              </button>
-            </div>
-          </div>
-          <div id="baseUserUrlDisplay" class="font-mono-code text-xs sm:text-sm bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-indigo-300 break-all"></div>
-        </div>
-
-        <div class="lg:col-span-4 grid grid-cols-2 gap-4">
+      <!-- Stats -->
+      <div class="grid grid-cols-2 gap-4">
           <div class="glass rounded-2xl p-4 flex flex-col justify-center">
             <div class="text-xs text-slate-400 flex items-center gap-1.5">
               <i data-lucide="files" class="w-4 h-4 text-indigo-400"></i>
@@ -254,7 +493,6 @@
             </div>
             <div id="statTotalSize" class="text-2xl font-extrabold text-white mt-1">0 KB</div>
           </div>
-        </div>
       </div>
 
       <!-- Upload Zone -->
@@ -265,7 +503,6 @@
               <i data-lucide="upload-cloud" class="w-5 h-5 text-indigo-400"></i>
               رفع ملف جديد
             </h3>
-            <p class="text-xs text-slate-400 mt-0.5">يدعم جميع أنواع الملفات (HTML، صور، فيديو، صوت، PDF، ZIP، كود، أي امتداد).</p>
           </div>
           <div class="flex items-center gap-2">
             <label class="text-xs text-slate-400 whitespace-nowrap" for="customFileName">اسم مخصص (اختياري):</label>
@@ -319,6 +556,9 @@
   </div>
 
   <script type="module">
+    if (window.__DIRECT_FAST_MODE__) {
+      // Handled instantly by the head fast-loader script without waiting for SDK
+    }
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
     import {
@@ -415,7 +655,7 @@
     function formatDate(ts) {
       if (!ts) return "";
       try {
-        return new Date(ts).toLocaleString("ar-EG", {
+        return new Date(ts).toLocaleString("en-US", {
           year: "numeric",
           month: "short",
           day: "numeric",
@@ -669,15 +909,7 @@
       directViewer.classList.add("flex");
       document.title = filename;
 
-      directViewerContent.innerHTML = `
-        <div class="flex-1 flex flex-col items-center justify-center p-6 text-center gap-4">
-          <div class="w-12 h-12 rounded-full border-2 border-indigo-500/30 border-t-indigo-400 spin"></div>
-          <div>
-            <div class="text-white font-bold text-base">${escapeHtml(filename)}</div>
-            <div class="text-xs text-slate-400 mt-1">جارٍ تحميل الملف المباشر...</div>
-          </div>
-        </div>
-      `;
+
 
       const userKey = encodeKey(username);
       const fileKey = encodeKey(filename);
@@ -1107,20 +1339,11 @@
       navUserSection.classList.add("flex");
 
       navUsername.textContent = currentUser.username;
-      document.getElementById("dashUsername").textContent = currentUser.username;
-
-      const baseUserUrl = buildDirectUrl(currentUser.username);
-      document.getElementById("baseUserUrlDisplay").textContent = baseUserUrl;
-      document.getElementById("openPublicProfileBtn").href = baseUserUrl;
-
       loadUserFiles();
       refreshIcons();
     }
 
     document.getElementById("copyProfileUrlBtn").addEventListener("click", () => {
-      if (currentUser) copyText(buildDirectUrl(currentUser.username), "تم نسخ رابط حسابك العام");
-    });
-    document.getElementById("copyBaseUrlBtn").addEventListener("click", () => {
       if (currentUser) copyText(buildDirectUrl(currentUser.username), "تم نسخ رابط حسابك العام");
     });
     document.getElementById("refreshFilesBtn").addEventListener("click", () => loadUserFiles(true));
@@ -1198,16 +1421,16 @@
                   <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                   <span class="hidden sm:inline">فتح</span>
                 </a>
-                <button data-copy="${escapeHtml(directUrl)}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                  <span class="hidden sm:inline">نسخ الرابط</span>
+                <button data-rename-key="${escapeHtml(f.fileKey)}" data-rename-name="${escapeHtml(f.filename)}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition" title="تغيير اسم الملف">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">تغيير الاسم</span>
                 </button>
                 <button data-delete-key="${escapeHtml(f.fileKey)}" data-delete-name="${escapeHtml(f.filename)}" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-300 transition" title="حذف الملف">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
               </div>
             </div>
-            <div class="font-mono-code text-[11px] sm:text-xs bg-slate-950/80 border border-slate-800/90 rounded-xl px-3 py-2 text-indigo-300 break-all select-all">
+            <div data-copy="${escapeHtml(directUrl)}" title="اضغط لنسخ الرابط" class="font-mono-code text-[11px] sm:text-xs bg-slate-950/80 hover:bg-slate-900 border border-slate-800/90 hover:border-indigo-500/50 rounded-xl px-3 py-2 text-indigo-300 break-all cursor-pointer transition">
               ${escapeHtml(directUrl)}
             </div>
           </div>
@@ -1216,6 +1439,13 @@
 
       container.querySelectorAll("[data-copy]").forEach(btn => {
         btn.addEventListener("click", () => copyText(btn.getAttribute("data-copy")));
+      });
+      container.querySelectorAll("[data-rename-key]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const fk = btn.getAttribute("data-rename-key");
+          const fn = btn.getAttribute("data-rename-name");
+          openRenameModal(fk, fn);
+        });
       });
       container.querySelectorAll("[data-delete-key]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -1228,6 +1458,89 @@
       refreshIcons();
     }
 
+
+    // Rename Modal Logic
+    const renameModal = document.getElementById("renameModal");
+    const renameForm = document.getElementById("renameForm");
+    const renameInput = document.getElementById("renameInput");
+    const renameCancelBtn = document.getElementById("renameCancelBtn");
+    let renameTarget = null;
+
+    function openRenameModal(fileKey, currentName) {
+      renameTarget = { fileKey, currentName };
+      renameInput.value = currentName;
+      renameModal.classList.remove("hidden");
+      renameModal.classList.add("flex");
+      refreshIcons();
+      setTimeout(() => renameInput.focus(), 50);
+    }
+
+    function closeRenameModal() {
+      renameModal.classList.add("hidden");
+      renameModal.classList.remove("flex");
+      renameTarget = null;
+    }
+
+    renameCancelBtn.addEventListener("click", closeRenameModal);
+    renameModal.addEventListener("click", (e) => {
+      if (e.target === renameModal) closeRenameModal();
+    });
+
+    renameForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!renameTarget || !currentUser) return;
+      const newName = renameInput.value.trim();
+      if (!newName) {
+        showToast("اكتب اسماً صالحاً للملف", "warning");
+        return;
+      }
+      if (newName === renameTarget.currentName) {
+        closeRenameModal();
+        return;
+      }
+      const oldKey = renameTarget.fileKey;
+      const newKey = encodeKey(newName);
+      const userKey = currentUser.userKey;
+      const saveBtn = document.getElementById("renameSaveBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "جارٍ الحفظ...";
+      try {
+        const meta = userFiles.find(f => f.fileKey === oldKey);
+        if (!meta) throw new Error("لم يتم العثور على بيانات الملف");
+
+        const existingSnap = await dbGet(dbRef(db, `files/${userKey}/${newKey}`));
+        if (existingSnap.exists()) {
+          showToast(`يوجد ملف بالفعل باسم "${newName}"`, "error");
+          return;
+        }
+
+        const updatedMeta = { ...meta, filename: newName, fileKey: newKey };
+        if (meta.storageType !== "storage") {
+          const dataSnap = await dbGet(dbRef(db, `fileData/${userKey}/${oldKey}`));
+          if (dataSnap.exists()) {
+            await dbSet(dbRef(db, `fileData/${userKey}/${newKey}`), dataSnap.val());
+          }
+          await dbRemove(dbRef(db, `fileData/${userKey}/${oldKey}`));
+        }
+        await dbSet(dbRef(db, `files/${userKey}/${newKey}`), updatedMeta);
+        await dbRemove(dbRef(db, `files/${userKey}/${oldKey}`));
+
+        if ("caches" in window) {
+          caches.open("direct-url-v1").then(c => c.delete(`https://direct-url-cache.local/${userKey}/${oldKey}`)).catch(() => {});
+        }
+
+        userFiles = userFiles.map(f => f.fileKey === oldKey ? updatedMeta : f);
+        renderUserFiles();
+        showToast(`تم تغيير الاسم إلى "${newName}"`, "success");
+        closeRenameModal();
+      } catch (err) {
+        showToast(friendlyFirebaseError(err), "error");
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "حفظ";
+      }
+    });
+
     async function deleteFile(fileKey, filename) {
       const ok = await askConfirm("حذف الملف", `هل تريد حذف "${filename}" نهائياً؟ سيتوقف الرابط المباشر الخاص به عن العمل.`);
       if (!ok) return;
@@ -1237,6 +1550,9 @@
         await dbRemove(dbRef(db, `fileData/${currentUser.userKey}/${fileKey}`));
         if (meta && meta.storageType === "storage" && storage && meta.storagePath) {
           try { await deleteObject(storageRef(storage, meta.storagePath)); } catch (_) {}
+        }
+        if ("caches" in window) {
+          caches.open("direct-url-v1").then(c => c.delete(`https://direct-url-cache.local/${currentUser.userKey}/${fileKey}`)).catch(() => {});
         }
         userFiles = userFiles.filter(f => f.fileKey !== fileKey);
         updateStats();
@@ -1399,6 +1715,9 @@
           }
 
           await dbSet(dbRef(db, `files/${userKey}/${fileKey}`), meta);
+          if ("caches" in window) {
+            caches.open("direct-url-v1").then(c => c.delete(`https://direct-url-cache.local/${userKey}/${fileKey}`)).catch(() => {});
+          }
           setProgress(100, `تم رفع "${filename}" بنجاح!`, "تم إنشاء الرابط المباشر وحفظه");
           showToast(`تم رفع "${filename}" وإنشاء الرابط المباشر`, "success");
         } catch (err) {
@@ -1417,6 +1736,7 @@
     // INITIALIZE ROUTING
     // ---------------------------------------------------
     function init() {
+      if (window.__DIRECT_FAST_MODE__) return;
       refreshIcons();
       const rawSearch = window.location.search;
       if (rawSearch && rawSearch.length > 1) {
