@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Direct URL — استضافة وروابط مباشرة للملفات</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #090d16;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.22), transparent),
+        radial-gradient(ellipse 60% 40% at 85% 90%, rgba(16, 185, 129, 0.10), transparent);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', 'Inter', monospace;
+      direction: ltr;
+      text-align: left;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(129, 140, 248, 0.35);
+      background: rgba(20, 30, 54, 0.75);
+    }
+    .drop-active {
+      border-color: #818cf8 !important;
+      background: rgba(99, 102, 241, 0.14) !important;
+      transform: scale(1.01);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px -8px rgba(99, 102, 241, 0.6);
+    }
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .toast-enter {
+      animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .spin {
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/40 selection:text-white">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 left-5 right-5 sm:right-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-700/60">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="confirmTitle" class="text-lg font-bold text-white">تأكيد الحذف</h3>
+          <p id="confirmMessage" class="text-sm text-slate-300 mt-1 break-words"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 mt-6">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">إلغاء</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">حذف الملف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Direct File Viewer Screen (shown for ?user?filename.ext) -->
+  <div id="directViewer" class="hidden min-h-screen flex-col">
+    <div id="directViewerContent" class="flex-1 flex flex-col"></div>
+  </div>
+
+  <!-- Public User Profile Screen (shown for ?user) -->
+  <div id="publicProfileView" class="hidden min-h-screen">
+    <header class="border-b border-slate-800/70 bg-slate-950/60 backdrop-blur-md sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <a id="profileHomeLink" href="https://onlyomar46441-creator.github.io/Color/Direct_URL.html" class="flex items-center gap-2.5 font-bold text-white hover:opacity-90 transition">
+          <span class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 flex items-center justify-center">
+            <i data-lucide="link-2" class="w-5 h-5"></i>
+          </span>
+          <span>Direct URL</span>
+        </a>
+        <div class="flex items-center gap-2 text-sm text-slate-300">
+          <span class="hidden sm:inline text-slate-400">ملفات المستخدم:</span>
+          <span id="profileUsernameBadge" class="px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-semibold"></span>
+        </div>
+      </div>
+    </header>
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 class="text-2xl font-bold text-white">المجلد العام للمستخدم <span id="profileUsernameTitle" class="text-indigo-400"></span></h1>
+          <p class="text-sm text-slate-400 mt-1">اختر أي ملف لفتحه عبر رابطه المباشر أو انسخ الرابط للمشاركة</p>
+        </div>
+        <div class="relative w-full sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+          <input id="profileSearchInput" type="text" placeholder="ابحث عن ملف..." class="w-full pr-9 pl-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700/70 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500" />
+        </div>
+      </div>
+      <div id="profileFilesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </main>
+  </div>
+
+  <!-- Main App View (Auth + Dashboard) -->
+  <div id="mainApp" class="hidden min-h-screen flex-col">
+    <!-- Top Navbar -->
+    <header class="border-b border-slate-800/70 bg-slate-950/60 backdrop-blur-md sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+            <i data-lucide="link-2" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold text-white leading-tight truncate">Direct URL</div>
+            <div class="text-[11px] text-slate-400 font-mono-code truncate hidden sm:block">github.io/Color/Direct_URL.html</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="navUserSection" class="hidden items-center gap-2">
+            <button id="copyProfileUrlBtn" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 flex items-center gap-1.5 transition" title="نسخ رابط حسابك العام">
+              <i data-lucide="user" class="w-4 h-4"></i>
+              <span id="navUsername" class="max-w-[110px] truncate"></span>
+            </button>
+            <button id="logoutBtn" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 flex items-center gap-1.5 transition">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">خروج</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- AUTH SCREEN -->
+    <main id="authSection" class="flex-1 flex items-center justify-center px-4 py-10 sm:py-16">
+      <div class="max-w-md w-full space-y-6">
+        <div class="text-center">
+          <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Direct URL Creator</h1>
+        </div>
+
+        <!-- Auth Card -->
+        <div>
+          <div class="glass rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="flex rounded-xl bg-slate-900/90 p-1 mb-6 border border-slate-800">
+              <button id="tabLogin" type="button" class="flex-1 py-2.5 text-sm font-bold rounded-lg bg-indigo-600 text-white transition">تسجيل الدخول</button>
+              <button id="tabSignup" type="button" class="flex-1 py-2.5 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition">إنشاء حساب جديد</button>
+            </div>
+
+            <form id="authForm" class="space-y-4" novalidate>
+              <div>
+                <label for="authUsername" class="block text-sm font-semibold text-slate-200 mb-1.5">اسم المستخدم (Username)</label>
+                <div class="relative">
+                  <i data-lucide="at-sign" class="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input id="authUsername" type="text" autocomplete="username" placeholder="مثال: S4" class="w-full pr-10 pl-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700/80 text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition" />
+                </div>
+              </div>
+
+              <div>
+                <label for="authPassword" class="block text-sm font-semibold text-slate-200 mb-1.5">كلمة المرور (Password)</label>
+                <div class="relative">
+                  <i data-lucide="lock" class="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input id="authPassword" type="password" autocomplete="current-password" placeholder="أدخل أي كلمة مرور" class="w-full pr-10 pl-10 py-3 rounded-xl bg-slate-950/80 border border-slate-700/80 text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition" />
+                  <button id="togglePassBtn" type="button" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition" aria-label="إظهار أو إخفاء كلمة المرور">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div id="authError" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-medium leading-relaxed"></div>
+
+              <button id="authSubmitBtn" type="submit" class="w-full btn-primary py-3.5 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2">
+                <i data-lucide="log-in" class="w-4 h-4"></i>
+                <span id="authSubmitText">دخول إلى حسابي</span>
+              </button>
+            </form>
+
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- DASHBOARD SCREEN -->
+    <main id="dashboardSection" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <!-- Stats & Base Link Banner -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 glass rounded-2xl p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <h2 class="text-xl font-bold text-white">أهلاً بك، <span id="dashUsername" class="text-indigo-400"></span></h2>
+              <p class="text-xs sm:text-sm text-slate-400 mt-0.5">رابط صفحتك العامة التي تعرض كل ملفاتك المرفوعة:</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <a id="openPublicProfileBtn" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                فتح الصفحة
+              </a>
+              <button id="copyBaseUrlBtn" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                نسخ الرابط
+              </button>
+            </div>
+          </div>
+          <div id="baseUserUrlDisplay" class="font-mono-code text-xs sm:text-sm bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-indigo-300 break-all"></div>
+        </div>
+
+        <div class="lg:col-span-4 grid grid-cols-2 gap-4">
+          <div class="glass rounded-2xl p-4 flex flex-col justify-center">
+            <div class="text-xs text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="files" class="w-4 h-4 text-indigo-400"></i>
+              عدد الملفات
+            </div>
+            <div id="statFileCount" class="text-2xl font-extrabold text-white mt-1">0</div>
+          </div>
+          <div class="glass rounded-2xl p-4 flex flex-col justify-center">
+            <div class="text-xs text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="hard-drive" class="w-4 h-4 text-emerald-400"></i>
+              المساحة المستخدمة
+            </div>
+            <div id="statTotalSize" class="text-2xl font-extrabold text-white mt-1">0 KB</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload Zone -->
+      <div class="glass rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="upload-cloud" class="w-5 h-5 text-indigo-400"></i>
+              رفع ملف جديد
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">يدعم جميع أنواع الملفات (HTML، صور، فيديو، صوت، PDF، ZIP، كود، أي امتداد).</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs text-slate-400 whitespace-nowrap" for="customFileName">اسم مخصص (اختياري):</label>
+            <input id="customFileName" type="text" placeholder="مثال: test.html" class="w-44 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700/80 text-xs font-mono-code text-white placeholder:text-slate-600 focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <label id="dropZone" for="fileInput" class="block border-2 border-dashed border-slate-700/80 hover:border-indigo-500/70 rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition bg-slate-950/40">
+          <input id="fileInput" type="file" multiple class="hidden" />
+          <div class="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="folder-up" class="w-7 h-7"></i>
+          </div>
+          <div class="text-base font-bold text-white">اسحب الملفات وأفلتها هنا أو اضغط للاختيار</div>
+          <div class="text-xs text-slate-400 mt-1.5">يمكنك رفع ملف واحد أو عدة ملفات معاً — سيتم إنشاء Direct URL لكل ملف تلقائياً</div>
+        </label>
+
+        <!-- Upload Progress -->
+        <div id="uploadProgressBox" class="hidden mt-4 p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between text-xs font-medium">
+            <span id="uploadStatusText" class="text-indigo-300 truncate max-w-[75%]">جارٍ الرفع...</span>
+            <span id="uploadPercentText" class="text-white font-mono-code">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="uploadProgressBar" class="h-full bg-gradient-to-l from-indigo-500 to-emerald-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <div id="uploadModeNote" class="text-[11px] text-slate-400"></div>
+        </div>
+      </div>
+
+      <!-- Files List -->
+      <div class="glass rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="folder-open" class="w-5 h-5 text-emerald-400"></i>
+            ملفاتك المرفوعة
+          </h3>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+              <input id="fileSearchInput" type="text" placeholder="ابحث بالاسم أو الامتداد..." class="w-full pr-9 pl-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700/80 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <button id="refreshFilesBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition" title="تحديث القائمة">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="filesListContainer" class="space-y-3"></div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+    import {
+      getDatabase,
+      ref as dbRef,
+      get as dbGet,
+      set as dbSet,
+      remove as dbRemove
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+    import {
+      getStorage,
+      ref as storageRef,
+      uploadBytesResumable,
+      getDownloadURL,
+      deleteObject
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCZ7p7zPzqQVFlmtk9zLerLk2ZdanQhGj0",
+      authDomain: "direct-url-4779c.firebaseapp.com",
+      databaseURL: "https://direct-url-4779c-default-rtdb.firebaseio.com",
+      projectId: "direct-url-4779c",
+      storageBucket: "direct-url-4779c.firebasestorage.app",
+      messagingSenderId: "670280539605",
+      appId: "1:670280539605:web:0f20e12a734ebf9966315c",
+      measurementId: "G-MJD1XNQXCM"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch (_) {}
+    const db = getDatabase(app);
+    let storage = null;
+    try { storage = getStorage(app); } catch (_) {}
+
+    // Base URL for generating Direct URLs
+    const DEFAULT_BASE_URL = "https://onlyomar46441-creator.github.io/Color/Direct_URL.html";
+    function getBaseUrl() {
+      const href = window.location.href.split("?")[0].split("#")[0];
+      if (href.startsWith("https://") && !href.includes("blob:") && !href.includes("usercontent")) {
+        return href;
+      }
+      return DEFAULT_BASE_URL;
+    }
+
+    // Encode any arbitrary string safely for Firebase RTDB keys (no . # $ [ ] /)
+    function encodeKey(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    // Safe encoding for ?username?filename URLs (keeps common readable chars intact)
+    function encodeUrlPart(str) {
+      return encodeURIComponent(str)
+        .replace(/%2E/gi, ".")
+        .replace(/%2D/gi, "-")
+        .replace(/%5F/gi, "_");
+    }
+
+    function buildDirectUrl(username, filename) {
+      const base = getBaseUrl();
+      if (!filename) return `${base}?${encodeUrlPart(username)}`;
+      return `${base}?${encodeUrlPart(username)}?${encodeUrlPart(filename)}`;
+    }
+
+    // Password hashing (SHA-256)
+    async function hashPassword(password) {
+      try {
+        const data = new TextEncoder().encode("direct-url-v1::" + password);
+        const hashBuf = await crypto.subtle.digest("SHA-256", data);
+        return Array.from(new Uint8Array(hashBuf))
+          .map(b => b.toString(16).padStart(2, "0"))
+          .join("");
+      } catch (_) {
+        // Fallback deterministic hash if Web Crypto unavailable
+        let h = 2166136261;
+        for (let i = 0; i < password.length; i++) {
+          h ^= password.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return "fb_" + (h >>> 0).toString(16);
+      }
+    }
+
+    function formatBytes(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+
+    function formatDate(ts) {
+      if (!ts) return "";
+      try {
+        return new Date(ts).toLocaleString("ar-EG", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function getExt(filename) {
+      const idx = filename.lastIndexOf(".");
+      if (idx === -1 || idx === filename.length - 1) return "";
+      return filename.slice(idx + 1).toLowerCase();
+    }
+
+    function getFileIconInfo(filename, mime = "") {
+      const ext = getExt(filename);
+      if (["html", "htm"].includes(ext) || mime === "text/html") {
+        return { icon: "globe", color: "text-orange-400 bg-orange-500/15 border-orange-500/25", label: "HTML" };
+      }
+      if (["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "ico", "avif"].includes(ext) || mime.startsWith("image/")) {
+        return { icon: "image", color: "text-emerald-400 bg-emerald-500/15 border-emerald-500/25", label: ext.toUpperCase() || "IMG" };
+      }
+      if (["mp4", "webm", "ogg", "mov", "m4v", "mkv"].includes(ext) || mime.startsWith("video/")) {
+        return { icon: "video", color: "text-purple-400 bg-purple-500/15 border-purple-500/25", label: ext.toUpperCase() || "VIDEO" };
+      }
+      if (["mp3", "wav", "m4a", "flac", "aac", "oga"].includes(ext) || mime.startsWith("audio/")) {
+        return { icon: "music", color: "text-pink-400 bg-pink-500/15 border-pink-500/25", label: ext.toUpperCase() || "AUDIO" };
+      }
+      if (ext === "pdf" || mime === "application/pdf") {
+        return { icon: "file-text", color: "text-rose-400 bg-rose-500/15 border-rose-500/25", label: "PDF" };
+      }
+      if (["js", "ts", "css", "json", "xml", "py", "php", "sql", "md", "txt", "csv", "yml", "yaml", "ini", "log"].includes(ext) || mime.startsWith("text/")) {
+        return { icon: "file-code", color: "text-sky-400 bg-sky-500/15 border-sky-500/25", label: ext.toUpperCase() || "TEXT" };
+      }
+      if (["zip", "rar", "7z", "tar", "gz"].includes(ext)) {
+        return { icon: "file-archive", color: "text-amber-400 bg-amber-500/15 border-amber-500/25", label: ext.toUpperCase() };
+      }
+      return { icon: "file", color: "text-indigo-300 bg-indigo-500/15 border-indigo-500/25", label: (ext || "FILE").toUpperCase() };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    // Toast Notification
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const colors = {
+        success: "bg-emerald-950/90 border-emerald-500/40 text-emerald-200",
+        error: "bg-rose-950/90 border-rose-500/40 text-rose-200",
+        info: "bg-slate-900/95 border-indigo-500/40 text-slate-100",
+        warning: "bg-amber-950/90 border-amber-500/40 text-amber-200"
+      };
+      const icons = {
+        success: "check-circle-2",
+        error: "alert-circle",
+        info: "info",
+        warning: "alert-triangle"
+      };
+      const el = document.createElement("div");
+      el.className = `toast-enter pointer-events-auto glass border rounded-xl px-4 py-3 text-sm font-medium shadow-xl flex items-center gap-2.5 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i data-lucide="${icons[type] || "info"}" class="w-4 h-4 shrink-0"></i><span class="break-words flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      refreshIcons();
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    // Clipboard copy with fallback
+    async function copyText(text, successMsg = "تم نسخ الرابط بنجاح") {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg, "success");
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast(successMsg, "success");
+        } catch (__) {
+          showToast("تعذّر النسخ التلقائي، انسخ الرابط يدوياً", "warning");
+        }
+        ta.remove();
+      }
+    }
+
+    // Custom confirm modal
+    function askConfirm(title, message) {
+      return new Promise(resolve => {
+        const modal = document.getElementById("confirmModal");
+        document.getElementById("confirmTitle").textContent = title;
+        document.getElementById("confirmMessage").textContent = message;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        const okBtn = document.getElementById("confirmOkBtn");
+        const cancelBtn = document.getElementById("confirmCancelBtn");
+        const cleanup = (val) => {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          resolve(val);
+        };
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+      });
+    }
+
+    // LocalStorage safe helpers
+    const SESSION_KEY = "direct_url_session_v1";
+    function saveSession(user) {
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch (_) {}
+    }
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) { return null; }
+    }
+    function clearSession() {
+      try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+    }
+
+    // Base64 helpers for RTDB fallback storage
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const comma = result.indexOf(",");
+          resolve(comma !== -1 ? result.slice(comma + 1) : result);
+        };
+        reader.onerror = () => reject(reader.error || new Error("Failed to read file"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function base64ToUint8Array(base64) {
+      const bin = atob(base64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function guessMimeType(filename, fallback = "application/octet-stream") {
+      const ext = getExt(filename);
+      const map = {
+        html: "text/html; charset=utf-8",
+        htm: "text/html; charset=utf-8",
+        css: "text/css; charset=utf-8",
+        js: "application/javascript; charset=utf-8",
+        mjs: "application/javascript; charset=utf-8",
+        json: "application/json; charset=utf-8",
+        xml: "application/xml; charset=utf-8",
+        txt: "text/plain; charset=utf-8",
+        md: "text/plain; charset=utf-8",
+        csv: "text/csv; charset=utf-8",
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        png: "image/png",
+        gif: "image/gif",
+        webp: "image/webp",
+        svg: "image/svg+xml",
+        bmp: "image/bmp",
+        ico: "image/x-icon",
+        avif: "image/avif",
+        mp4: "video/mp4",
+        webm: "video/webm",
+        mov: "video/quicktime",
+        m4v: "video/mp4",
+        mp3: "audio/mpeg",
+        wav: "audio/wav",
+        ogg: "audio/ogg",
+        m4a: "audio/mp4",
+        flac: "audio/flac",
+        pdf: "application/pdf",
+        zip: "application/zip"
+      };
+      return map[ext] || fallback || "application/octet-stream";
+    }
+
+    // Read file from RTDB chunks
+    async function loadChunksFromRTDB(userKey, fileKey) {
+      const snap = await dbGet(dbRef(db, `fileData/${userKey}/${fileKey}/chunks`));
+      if (!snap.exists()) return null;
+      const val = snap.val();
+      const indices = Object.keys(val).map(Number).sort((a, b) => a - b);
+      return indices.map(i => val[i]).join("");
+    }
+
+    // State
+    let currentUser = null; // { username, userKey }
+    let userFiles = [];
+    let authMode = "login"; // "login" | "signup"
+
+    // DOM References
+    const directViewer = document.getElementById("directViewer");
+    const directViewerContent = document.getElementById("directViewerContent");
+    const publicProfileView = document.getElementById("publicProfileView");
+    const mainApp = document.getElementById("mainApp");
+    const authSection = document.getElementById("authSection");
+    const dashboardSection = document.getElementById("dashboardSection");
+    const navUserSection = document.getElementById("navUserSection");
+    const navUsername = document.getElementById("navUsername");
+    const authError = document.getElementById("authError");
+    const authUsername = document.getElementById("authUsername");
+    const authPassword = document.getElementById("authPassword");
+    const tabLogin = document.getElementById("tabLogin");
+    const tabSignup = document.getElementById("tabSignup");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const authSubmitText = document.getElementById("authSubmitText");
+    // Firebase error message helper
+    function friendlyFirebaseError(err) {
+      const msg = String(err?.message || err || "");
+      if (msg.includes("PERMISSION_DENIED") || msg.includes("permission-denied")) {
+        return "صلاحيات قاعدة البيانات مغلقة حالياً. تحقق من قواعد Firebase.";
+      }
+      if (msg.includes("Failed to fetch") || msg.includes("network") || msg.includes("ERR_")) {
+        return "تعذّر الاتصال بـ Firebase. تأكد من اتصال الإنترنت وإعدادات المشروع.";
+      }
+      return msg || "حدث خطأ غير متوقع، حاول مرة أخرى.";
+    }
+
+    // ---------------------------------------------------
+    // ROUTE: Direct File Viewer (?username?filename.ext)
+    // ---------------------------------------------------
+    async function serveDirectFile(username, filename) {
+      directViewer.classList.remove("hidden");
+      directViewer.classList.add("flex");
+      document.title = filename;
+
+      directViewerContent.innerHTML = `
+        <div class="flex-1 flex flex-col items-center justify-center p-6 text-center gap-4">
+          <div class="w-12 h-12 rounded-full border-2 border-indigo-500/30 border-t-indigo-400 spin"></div>
+          <div>
+            <div class="text-white font-bold text-base">${escapeHtml(filename)}</div>
+            <div class="text-xs text-slate-400 mt-1">جارٍ تحميل الملف المباشر...</div>
+          </div>
+        </div>
+      `;
+
+      const userKey = encodeKey(username);
+      const fileKey = encodeKey(filename);
+
+      try {
+        const metaSnap = await dbGet(dbRef(db, `files/${userKey}/${fileKey}`));
+        if (!metaSnap.exists()) {
+          renderDirectError("الملف غير موجود", `لم يتم العثور على ملف باسم "${filename}" داخل حساب "${username}".`, username);
+          return;
+        }
+        const meta = metaSnap.val();
+        const mime = meta.mimeType || guessMimeType(filename);
+        const ext = getExt(filename);
+
+        let blobUrl = null;
+        let storageUrl = meta.storageType === "storage" ? meta.downloadURL : null;
+        let base64Data = null;
+
+        if (!storageUrl) {
+          base64Data = await loadChunksFromRTDB(userKey, fileKey);
+          if (!base64Data) {
+            renderDirectError("بيانات الملف مفقودة", "سجل الملف موجود لكن محتواه غير متاح حالياً.", username);
+            return;
+          }
+        }
+
+        // 1. HTML files -> Render directly as a real webpage!
+        if (ext === "html" || ext === "htm" || mime.startsWith("text/html")) {
+          let htmlContent = "";
+          if (base64Data !== null) {
+            const bytes = base64ToUint8Array(base64Data);
+            htmlContent = new TextDecoder("utf-8").decode(bytes);
+          } else {
+            try {
+              const res = await fetch(storageUrl);
+              if (!res.ok) throw new Error("fetch failed");
+              htmlContent = await res.text();
+            } catch (_) {
+              // Fallback if Storage CORS blocks fetch: redirect straight to file
+              directViewerContent.innerHTML = `<iframe src="${escapeHtml(storageUrl)}" class="w-full h-screen border-0 bg-white"></iframe>`;
+              return;
+            }
+          }
+          document.open();
+          document.write(htmlContent);
+          document.close();
+          return;
+        }
+
+        // Prepare blob URL for RTDB files
+        if (base64Data !== null) {
+          const bytes = base64ToUint8Array(base64Data);
+          const blob = new Blob([bytes], { type: mime });
+          blobUrl = URL.createObjectURL(blob);
+        }
+        const activeUrl = storageUrl || blobUrl;
+
+        // 2. Images -> Direct full-screen image display
+        if (["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "ico", "avif"].includes(ext) || mime.startsWith("image/")) {
+          directViewerContent.innerHTML = `
+            <div class="relative flex-1 flex items-center justify-center bg-black min-h-screen p-2 group">
+              <img src="${activeUrl}" alt="${escapeHtml(filename)}" class="max-w-full max-h-screen object-contain select-none" />
+              <div class="fixed bottom-4 left-4 right-4 sm:right-auto flex items-center gap-2 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                <a href="${activeUrl}" download="${escapeHtml(filename)}" class="px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-white flex items-center gap-1.5 backdrop-blur-md">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  تحميل (${formatBytes(meta.size)})
+                </a>
+                <a href="${escapeHtml(buildDirectUrl(username))}" class="px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 backdrop-blur-md">
+                  ملفات ${escapeHtml(username)}
+                </a>
+              </div>
+            </div>
+          `;
+          refreshIcons();
+          return;
+        }
+
+        // 3. Videos -> Full-screen player
+        if (["mp4", "webm", "ogg", "mov", "m4v", "mkv"].includes(ext) || mime.startsWith("video/")) {
+          directViewerContent.innerHTML = `
+            <div class="flex-1 flex flex-col items-center justify-center bg-black min-h-screen p-3 gap-3">
+              <video src="${activeUrl}" controls autoplay class="max-w-full max-h-[85vh] rounded-xl shadow-2xl bg-black"></video>
+              <div class="flex items-center gap-3 text-xs text-slate-300">
+                <span class="font-mono-code">${escapeHtml(filename)}</span>
+                <span class="text-slate-500">•</span>
+                <span>${formatBytes(meta.size)}</span>
+                <a href="${activeUrl}" download="${escapeHtml(filename)}" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold flex items-center gap-1">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  تحميل
+                </a>
+              </div>
+            </div>
+          `;
+          refreshIcons();
+          return;
+        }
+
+        // 4. Audio -> Clean player card
+        if (["mp3", "wav", "m4a", "flac", "aac", "oga"].includes(ext) || mime.startsWith("audio/")) {
+          directViewerContent.innerHTML = `
+            <div class="flex-1 flex items-center justify-center p-4 min-h-screen">
+              <div class="glass rounded-3xl p-7 max-w-md w-full text-center space-y-5 shadow-2xl">
+                <div class="w-16 h-16 rounded-2xl bg-pink-500/15 border border-pink-500/25 text-pink-400 flex items-center justify-center mx-auto">
+                  <i data-lucide="music" class="w-8 h-8"></i>
+                </div>
+                <div>
+                  <h1 class="text-lg font-bold text-white break-all font-mono-code text-center">${escapeHtml(filename)}</h1>
+                  <p class="text-xs text-slate-400 mt-1">${formatBytes(meta.size)} • بواسطة ${escapeHtml(username)}</p>
+                </div>
+                <audio src="${activeUrl}" controls autoplay class="w-full"></audio>
+                <a href="${activeUrl}" download="${escapeHtml(filename)}" class="inline-flex items-center justify-center gap-2 w-full py-3 rounded-xl btn-primary text-white text-sm font-bold">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  تحميل الملف الصوتي
+                </a>
+              </div>
+            </div>
+          `;
+          refreshIcons();
+          return;
+        }
+
+        // 5. PDF -> Inline viewer
+        if (ext === "pdf" || mime === "application/pdf") {
+          directViewerContent.innerHTML = `
+            <div class="flex flex-col h-screen bg-slate-950">
+              <div class="h-12 px-4 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-900/90">
+                <div class="text-sm font-mono-code text-white truncate">${escapeHtml(filename)}</div>
+                <a href="${activeUrl}" download="${escapeHtml(filename)}" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  تحميل
+                </a>
+              </div>
+              <embed src="${activeUrl}" type="application/pdf" class="flex-1 w-full" />
+            </div>
+          `;
+          refreshIcons();
+          return;
+        }
+
+        // 6. Text / Code files
+        const textExts = ["txt", "css", "js", "mjs", "ts", "json", "xml", "csv", "md", "py", "php", "sql", "log", "ini", "yaml", "yml", "sh", "c", "cpp", "java", "env"];
+        if (textExts.includes(ext) || mime.startsWith("text/") || mime === "application/json" || mime === "application/javascript") {
+          let textContent = "";
+          if (base64Data !== null) {
+            textContent = new TextDecoder("utf-8").decode(base64ToUint8Array(base64Data));
+          } else {
+            try {
+              const res = await fetch(storageUrl);
+              textContent = await res.text();
+            } catch (_) {
+              textContent = null;
+            }
+          }
+          if (textContent !== null) {
+            directViewerContent.innerHTML = `
+              <div class="flex flex-col min-h-screen bg-[#0b1020]">
+                <div class="sticky top-0 z-10 h-14 px-4 sm:px-6 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <i data-lucide="file-code" class="w-4 h-4 text-sky-400 shrink-0"></i>
+                    <span class="font-mono-code text-sm text-white truncate">${escapeHtml(filename)}</span>
+                    <span class="hidden sm:inline text-xs text-slate-400">(${formatBytes(meta.size)})</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button id="copyRawTextBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5">
+                      <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                      نسخ
+                    </button>
+                    <a href="${activeUrl}" download="${escapeHtml(filename)}" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5">
+                      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                      تحميل
+                    </a>
+                  </div>
+                </div>
+                <pre id="rawTextPre" class="flex-1 p-4 sm:p-6 font-mono-code text-xs sm:text-sm text-slate-200 whitespace-pre-wrap break-words leading-relaxed"></pre>
+              </div>
+            `;
+            document.getElementById("rawTextPre").textContent = textContent;
+            document.getElementById("copyRawTextBtn").addEventListener("click", () => copyText(textContent, "تم نسخ محتوى الملف"));
+            refreshIcons();
+            return;
+          }
+        }
+
+        // 7. Any other binary/archive/app file -> Clean download card
+        const info = getFileIconInfo(filename, mime);
+        directViewerContent.innerHTML = `
+          <div class="flex-1 flex items-center justify-center p-4 min-h-screen">
+            <div class="glass rounded-3xl p-8 max-w-md w-full text-center space-y-5 shadow-2xl">
+              <div class="w-16 h-16 rounded-2xl border ${info.color} flex items-center justify-center mx-auto">
+                <i data-lucide="${info.icon}" class="w-8 h-8"></i>
+              </div>
+              <div class="space-y-1">
+                <div class="inline-block px-2.5 py-0.5 rounded-full bg-slate-800 text-[11px] font-bold text-slate-300 font-mono-code">${escapeHtml(info.label)}</div>
+                <h1 class="text-lg font-bold text-white break-all font-mono-code text-center pt-1">${escapeHtml(filename)}</h1>
+                <p class="text-xs text-slate-400">${formatBytes(meta.size)} • مرفوع بواسطة <strong class="text-slate-200">${escapeHtml(username)}</strong></p>
+              </div>
+              <a href="${activeUrl}" download="${escapeHtml(filename)}" class="inline-flex items-center justify-center gap-2 w-full py-3.5 rounded-xl btn-primary text-white text-sm font-bold">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                تحميل الملف مباشرة
+              </a>
+              <a href="${escapeHtml(buildDirectUrl(username))}" class="inline-block text-xs text-indigo-400 hover:text-indigo-300 transition">
+                عرض كل ملفات ${escapeHtml(username)}
+              </a>
+            </div>
+          </div>
+        `;
+        refreshIcons();
+
+      } catch (err) {
+        renderDirectError("تعذّر تحميل الملف", friendlyFirebaseError(err), username);
+      }
+    }
+
+    function renderDirectError(title, desc, username) {
+      directViewerContent.innerHTML = `
+        <div class="flex-1 flex items-center justify-center p-4 min-h-screen">
+          <div class="glass rounded-3xl p-8 max-w-md w-full text-center space-y-4">
+            <div class="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/25 text-rose-400 flex items-center justify-center mx-auto">
+              <i data-lucide="file-x" class="w-7 h-7"></i>
+            </div>
+            <h1 class="text-xl font-bold text-white">${escapeHtml(title)}</h1>
+            <p class="text-sm text-slate-400 leading-relaxed">${escapeHtml(desc)}</p>
+            <div class="flex items-center justify-center gap-2 pt-2">
+              <a href="${escapeHtml(getBaseUrl())}" class="px-4 py-2 rounded-xl btn-primary text-white text-sm font-semibold">الصفحة الرئيسية</a>
+              ${username ? `<a href="${escapeHtml(buildDirectUrl(username))}" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium">ملفات ${escapeHtml(username)}</a>` : ""}
+            </div>
+          </div>
+        </div>
+      `;
+      refreshIcons();
+    }
+
+    // ---------------------------------------------------
+    // ROUTE: Public User Profile (?username)
+    // ---------------------------------------------------
+    async function renderPublicProfile(username) {
+      publicProfileView.classList.remove("hidden");
+      document.title = `ملفات ${username} — Direct URL`;
+      document.getElementById("profileHomeLink").href = getBaseUrl();
+      document.getElementById("profileUsernameBadge").textContent = username;
+      document.getElementById("profileUsernameTitle").textContent = username;
+
+      const grid = document.getElementById("profileFilesGrid");
+      grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-sm">جارٍ تحميل الملفات...</div>`;
+
+      try {
+        const userKey = encodeKey(username);
+        const userSnap = await dbGet(dbRef(db, `users/${userKey}`));
+        if (!userSnap.exists()) {
+          grid.innerHTML = `
+            <div class="col-span-full glass rounded-2xl p-10 text-center space-y-2">
+              <div class="text-white font-bold">المستخدم "${escapeHtml(username)}" غير موجود</div>
+              <p class="text-xs text-slate-400">تأكد من كتابة اسم المستخدم بشكل صحيح.</p>
+            </div>`;
+          return;
+        }
+        const filesSnap = await dbGet(dbRef(db, `files/${userKey}`));
+        const list = [];
+        if (filesSnap.exists()) {
+          Object.values(filesSnap.val()).forEach(item => list.push(item));
+          list.sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+        }
+
+        const draw = (filter = "") => {
+          const q = filter.trim().toLowerCase();
+          const filtered = list.filter(f => f.filename.toLowerCase().includes(q));
+          if (filtered.length === 0) {
+            grid.innerHTML = `
+              <div class="col-span-full glass rounded-2xl p-10 text-center text-slate-400 text-sm">
+                ${list.length === 0 ? "لا توجد ملفات مرفوعة في هذا الحساب حتى الآن." : "لا توجد نتائج مطابقة للبحث."}
+              </div>`;
+            return;
+          }
+          grid.innerHTML = filtered.map(f => {
+            const info = getFileIconInfo(f.filename, f.mimeType);
+            const url = buildDirectUrl(username, f.filename);
+            return `
+              <div class="glass-card rounded-2xl p-4 flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl border ${info.color} flex items-center justify-center shrink-0">
+                  <i data-lucide="${info.icon}" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="font-mono-code text-sm font-semibold text-white truncate">${escapeHtml(f.filename)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${formatBytes(f.size)} • ${formatDate(f.uploadedAt)}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-copy-url="${escapeHtml(url)}" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition" title="نسخ الرابط">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                  </button>
+                  <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="p-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition" title="فتح مباشر">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                  </a>
+                </div>
+              </div>
+            `;
+          }).join("");
+          grid.querySelectorAll("[data-copy-url]").forEach(btn => {
+            btn.addEventListener("click", () => copyText(btn.getAttribute("data-copy-url")));
+          });
+          refreshIcons();
+        };
+
+        draw();
+        document.getElementById("profileSearchInput").addEventListener("input", e => draw(e.target.value));
+      } catch (err) {
+        grid.innerHTML = `<div class="col-span-full glass rounded-2xl p-8 text-center text-rose-300 text-sm">${escapeHtml(friendlyFirebaseError(err))}</div>`;
+      }
+    }
+
+    // ---------------------------------------------------
+    // AUTH LOGIC (Username + Password only, NO restrictions)
+    // ---------------------------------------------------
+    function setAuthMode(mode) {
+      authMode = mode;
+      authError.classList.add("hidden");
+      if (mode === "login") {
+        tabLogin.className = "flex-1 py-2.5 text-sm font-bold rounded-lg bg-indigo-600 text-white transition";
+        tabSignup.className = "flex-1 py-2.5 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition";
+        authSubmitText.textContent = "دخول إلى حسابي";
+      } else {
+        tabSignup.className = "flex-1 py-2.5 text-sm font-bold rounded-lg bg-indigo-600 text-white transition";
+        tabLogin.className = "flex-1 py-2.5 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition";
+        authSubmitText.textContent = "إنشاء الحساب الآن";
+      }
+    }
+
+    tabLogin.addEventListener("click", () => setAuthMode("login"));
+    tabSignup.addEventListener("click", () => setAuthMode("signup"));
+
+    document.getElementById("togglePassBtn").addEventListener("click", () => {
+      const isPass = authPassword.type === "password";
+      authPassword.type = isPass ? "text" : "password";
+      const icon = document.querySelector("#togglePassBtn i");
+      if (icon) {
+        icon.setAttribute("data-lucide", isPass ? "eye-off" : "eye");
+        refreshIcons();
+      }
+    });
+
+    function showAuthError(msg) {
+      authError.textContent = msg;
+      authError.classList.remove("hidden");
+    }
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authError.classList.add("hidden");
+
+      const username = authUsername.value;
+      const password = authPassword.value;
+
+      if (!username || username.length === 0) {
+        showAuthError("اكتب اسم المستخدم أولاً.");
+        return;
+      }
+      if (!password || password.length === 0) {
+        showAuthError("اكتب كلمة المرور أولاً.");
+        return;
+      }
+
+      authSubmitBtn.disabled = true;
+      const originalText = authSubmitText.textContent;
+      authSubmitText.textContent = "جارٍ التحقق...";
+
+      try {
+        const userKey = encodeKey(username);
+        const userRef = dbRef(db, `users/${userKey}`);
+        const snap = await dbGet(userRef);
+        const passwordHash = await hashPassword(password);
+
+        if (authMode === "signup") {
+          if (snap.exists()) {
+            showAuthError(`اسم المستخدم "${username}" مستخدم بالفعل، اختر اسماً آخر.`);
+            return;
+          }
+          await dbSet(userRef, {
+            username,
+            passwordHash,
+            createdAt: Date.now()
+          });
+          currentUser = { username, userKey };
+          saveSession(currentUser);
+          showToast(`تم إنشاء الحساب "${username}" بنجاح`, "success");
+          enterDashboard();
+        } else {
+          if (!snap.exists()) {
+            showAuthError(`اسم المستخدم "${username}" غير موجود. يمكنك إنشاء حساب جديد.`);
+            return;
+          }
+          const userData = snap.val();
+          if (userData.passwordHash !== passwordHash) {
+            showAuthError("كلمة المرور غير صحيحة.");
+            return;
+          }
+          currentUser = { username: userData.username || username, userKey };
+          saveSession(currentUser);
+          showToast(`أهلاً بك يا ${currentUser.username}`, "success");
+          enterDashboard();
+        }
+      } catch (err) {
+        showAuthError(friendlyFirebaseError(err));
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitText.textContent = originalText;
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      clearSession();
+      currentUser = null;
+      userFiles = [];
+      dashboardSection.classList.add("hidden");
+      navUserSection.classList.add("hidden");
+      navUserSection.classList.remove("flex");
+      authSection.classList.remove("hidden");
+      authPassword.value = "";
+      showToast("تم تسجيل الخروج", "info");
+    });
+
+    // ---------------------------------------------------
+    // DASHBOARD
+    // ---------------------------------------------------
+    function enterDashboard() {
+      authSection.classList.add("hidden");
+      dashboardSection.classList.remove("hidden");
+      navUserSection.classList.remove("hidden");
+      navUserSection.classList.add("flex");
+
+      navUsername.textContent = currentUser.username;
+      document.getElementById("dashUsername").textContent = currentUser.username;
+
+      const baseUserUrl = buildDirectUrl(currentUser.username);
+      document.getElementById("baseUserUrlDisplay").textContent = baseUserUrl;
+      document.getElementById("openPublicProfileBtn").href = baseUserUrl;
+
+      loadUserFiles();
+      refreshIcons();
+    }
+
+    document.getElementById("copyProfileUrlBtn").addEventListener("click", () => {
+      if (currentUser) copyText(buildDirectUrl(currentUser.username), "تم نسخ رابط حسابك العام");
+    });
+    document.getElementById("copyBaseUrlBtn").addEventListener("click", () => {
+      if (currentUser) copyText(buildDirectUrl(currentUser.username), "تم نسخ رابط حسابك العام");
+    });
+    document.getElementById("refreshFilesBtn").addEventListener("click", () => loadUserFiles(true));
+    document.getElementById("fileSearchInput").addEventListener("input", () => renderUserFiles());
+
+    async function loadUserFiles(showFeedback = false) {
+      const container = document.getElementById("filesListContainer");
+      container.innerHTML = `<div class="py-10 text-center text-slate-400 text-sm">جارٍ تحميل ملفاتك...</div>`;
+      try {
+        const snap = await dbGet(dbRef(db, `files/${currentUser.userKey}`));
+        userFiles = [];
+        if (snap.exists()) {
+          Object.values(snap.val()).forEach(item => userFiles.push(item));
+          userFiles.sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+        }
+        updateStats();
+        renderUserFiles();
+        if (showFeedback) showToast("تم تحديث قائمة الملفات", "success");
+      } catch (err) {
+        container.innerHTML = `<div class="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-sm text-center">${escapeHtml(friendlyFirebaseError(err))}</div>`;
+      }
+    }
+
+    function updateStats() {
+      document.getElementById("statFileCount").textContent = String(userFiles.length);
+      const total = userFiles.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
+      document.getElementById("statTotalSize").textContent = formatBytes(total);
+    }
+
+    function renderUserFiles() {
+      const container = document.getElementById("filesListContainer");
+      const q = (document.getElementById("fileSearchInput").value || "").trim().toLowerCase();
+      const filtered = userFiles.filter(f => f.filename.toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="py-12 text-center border border-dashed border-slate-800 rounded-2xl">
+            <div class="w-12 h-12 rounded-2xl bg-slate-800/80 text-slate-500 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="inbox" class="w-6 h-6"></i>
+            </div>
+            <div class="text-sm font-semibold text-slate-300">
+              ${userFiles.length === 0 ? "لم ترفع أي ملفات بعد" : "لا توجد ملفات مطابقة للبحث"}
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+              ${userFiles.length === 0 ? "اسحب أي ملف إلى مربع الرفع بالأعلى للحصول على Direct URL فوراً" : "جرّب كلمة بحث أخرى"}
+            </p>
+          </div>`;
+        refreshIcons();
+        return;
+      }
+
+      container.innerHTML = filtered.map(f => {
+        const info = getFileIconInfo(f.filename, f.mimeType);
+        const directUrl = buildDirectUrl(currentUser.username, f.filename);
+        const storageBadge = f.storageType === "storage"
+          ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-[10px] font-semibold">Storage</span>`
+          : `<span class="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 text-[10px] font-semibold">RTDB</span>`;
+        return `
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-start sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-xl border ${info.color} flex items-center justify-center shrink-0">
+                  <i data-lucide="${info.icon}" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-mono-code text-sm font-bold text-white truncate max-w-[220px] sm:max-w-md">${escapeHtml(f.filename)}</span>
+                    ${storageBadge}
+                  </div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${formatBytes(f.size)} • ${formatDate(f.uploadedAt)}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <a href="${escapeHtml(directUrl)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">فتح</span>
+                </a>
+                <button data-copy="${escapeHtml(directUrl)}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">نسخ الرابط</span>
+                </button>
+                <button data-delete-key="${escapeHtml(f.fileKey)}" data-delete-name="${escapeHtml(f.filename)}" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-300 transition" title="حذف الملف">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            <div class="font-mono-code text-[11px] sm:text-xs bg-slate-950/80 border border-slate-800/90 rounded-xl px-3 py-2 text-indigo-300 break-all select-all">
+              ${escapeHtml(directUrl)}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-copy]").forEach(btn => {
+        btn.addEventListener("click", () => copyText(btn.getAttribute("data-copy")));
+      });
+      container.querySelectorAll("[data-delete-key]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const fk = btn.getAttribute("data-delete-key");
+          const fn = btn.getAttribute("data-delete-name");
+          deleteFile(fk, fn);
+        });
+      });
+
+      refreshIcons();
+    }
+
+    async function deleteFile(fileKey, filename) {
+      const ok = await askConfirm("حذف الملف", `هل تريد حذف "${filename}" نهائياً؟ سيتوقف الرابط المباشر الخاص به عن العمل.`);
+      if (!ok) return;
+      try {
+        const meta = userFiles.find(f => f.fileKey === fileKey);
+        await dbRemove(dbRef(db, `files/${currentUser.userKey}/${fileKey}`));
+        await dbRemove(dbRef(db, `fileData/${currentUser.userKey}/${fileKey}`));
+        if (meta && meta.storageType === "storage" && storage && meta.storagePath) {
+          try { await deleteObject(storageRef(storage, meta.storagePath)); } catch (_) {}
+        }
+        userFiles = userFiles.filter(f => f.fileKey !== fileKey);
+        updateStats();
+        renderUserFiles();
+        showToast(`تم حذف "${filename}"`, "success");
+      } catch (err) {
+        showToast(friendlyFirebaseError(err), "error");
+      }
+    }
+
+    // ---------------------------------------------------
+    // UPLOAD (Try Firebase Storage -> Auto-fallback to RTDB Base64 chunks)
+    // ---------------------------------------------------
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const customFileNameInput = document.getElementById("customFileName");
+    const progressBox = document.getElementById("uploadProgressBox");
+    const progressBar = document.getElementById("uploadProgressBar");
+    const statusText = document.getElementById("uploadStatusText");
+    const percentText = document.getElementById("uploadPercentText");
+    const modeNote = document.getElementById("uploadModeNote");
+
+    ["dragenter", "dragover"].forEach(ev => {
+      dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("drop-active");
+      });
+    });
+    ["dragleave", "drop"].forEach(ev => {
+      dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("drop-active");
+      });
+    });
+    dropZone.addEventListener("drop", (e) => {
+      const files = Array.from(e.dataTransfer?.files || []);
+      if (files.length) handleFilesUpload(files);
+    });
+    fileInput.addEventListener("change", () => {
+      const files = Array.from(fileInput.files || []);
+      if (files.length) handleFilesUpload(files);
+      fileInput.value = "";
+    });
+
+    function setProgress(pct, text, note = "") {
+      progressBox.classList.remove("hidden");
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      progressBar.style.width = `${clamped}%`;
+      percentText.textContent = `${clamped}%`;
+      if (text) statusText.textContent = text;
+      modeNote.textContent = note;
+    }
+
+    // Try uploading via Firebase Storage (times out cleanly if Storage isn't enabled/CORS/billing)
+    function tryUploadToStorage(file, userKey, fileKey, filename) {
+      return new Promise((resolve, reject) => {
+        if (!storage) return reject(new Error("storage-unavailable"));
+        const path = `direct_files/${userKey}/${fileKey}/${filename}`;
+        const sRef = storageRef(storage, path);
+        const task = uploadBytesResumable(sRef, file, {
+          contentType: guessMimeType(filename, file.type)
+        });
+        let settled = false;
+        const guardTimer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            try { task.cancel(); } catch (_) {}
+            reject(new Error("storage-timeout"));
+          }
+        }, 6500);
+
+        task.on(
+          "state_changed",
+          (snap) => {
+            if (snap.bytesTransferred > 0) clearTimeout(guardTimer);
+            const pct = snap.totalBytes ? (snap.bytesTransferred / snap.totalBytes) * 100 : 0;
+            setProgress(pct, `جارٍ رفع "${filename}"...`, "التخزين: Firebase Storage");
+          },
+          (err) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(guardTimer);
+            reject(err);
+          },
+          async () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(guardTimer);
+            try {
+              const downloadURL = await getDownloadURL(task.snapshot.ref);
+              resolve({ downloadURL, storagePath: path });
+            } catch (err) {
+              reject(err);
+            }
+          }
+        );
+      });
+    }
+
+    async function uploadToRTDBChunks(file, userKey, fileKey, filename) {
+      setProgress(5, `جارٍ تجهيز "${filename}"...`, "التخزين: Firebase Realtime Database (مجاني)");
+      const base64 = await fileToBase64(file);
+      const CHUNK_SIZE = 240 * 1024; // 240 KB per chunk
+      const totalChunks = Math.max(1, Math.ceil(base64.length / CHUNK_SIZE));
+
+      // Clear previous chunks if overwriting same filename
+      await dbRemove(dbRef(db, `fileData/${userKey}/${fileKey}`));
+
+      for (let i = 0; i < totalChunks; i++) {
+        const chunk = base64.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        await dbSet(dbRef(db, `fileData/${userKey}/${fileKey}/chunks/${i}`), chunk);
+        const pct = ((i + 1) / totalChunks) * 100;
+        setProgress(pct, `جارٍ رفع "${filename}" (جزء ${i + 1}/${totalChunks})...`, "التخزين: Firebase Realtime Database (مجاني)");
+      }
+      return totalChunks;
+    }
+
+    async function handleFilesUpload(files) {
+      if (!currentUser) return;
+      const customName = customFileNameInput.value.trim();
+
+      for (let idx = 0; idx < files.length; idx++) {
+        const file = files[idx];
+        const filename = (files.length === 1 && customName) ? customName : file.name;
+        const userKey = currentUser.userKey;
+        const fileKey = encodeKey(filename);
+        const mimeType = guessMimeType(filename, file.type);
+
+        try {
+          let meta = {
+            filename,
+            fileKey,
+            size: file.size,
+            mimeType,
+            uploadedAt: Date.now(),
+            storageType: "rtdb"
+          };
+
+          // Prefer RTDB directly for smaller files (< 5 MB) for instant reliability & zero CORS issues,
+          // and try Firebase Storage first for larger files (with RTDB fallback if Storage isn't enabled).
+          if (file.size <= 5 * 1024 * 1024) {
+            const chunks = await uploadToRTDBChunks(file, userKey, fileKey, filename);
+            meta.storageType = "rtdb";
+            meta.totalChunks = chunks;
+          } else {
+            try {
+              const sRes = await tryUploadToStorage(file, userKey, fileKey, filename);
+              meta.storageType = "storage";
+              meta.downloadURL = sRes.downloadURL;
+              meta.storagePath = sRes.storagePath;
+            } catch (_) {
+              // Storage unavailable / requires Blaze -> Fallback to RTDB if reasonable size
+              if (file.size > 15 * 1024 * 1024) {
+                throw new Error("الملف كبير جداً (أكبر من 15MB) ولم يتم تفعيل Firebase Storage في المشروع بعد.");
+              }
+              const chunks = await uploadToRTDBChunks(file, userKey, fileKey, filename);
+              meta.storageType = "rtdb";
+              meta.totalChunks = chunks;
+            }
+          }
+
+          await dbSet(dbRef(db, `files/${userKey}/${fileKey}`), meta);
+          setProgress(100, `تم رفع "${filename}" بنجاح!`, "تم إنشاء الرابط المباشر وحفظه");
+          showToast(`تم رفع "${filename}" وإنشاء الرابط المباشر`, "success");
+        } catch (err) {
+          showToast(`فشل رفع "${filename}": ${friendlyFirebaseError(err)}`, "error");
+        }
+      }
+
+      customFileNameInput.value = "";
+      await loadUserFiles(false);
+      setTimeout(() => {
+        progressBox.classList.add("hidden");
+      }, 2200);
+    }
+
+    // ---------------------------------------------------
+    // INITIALIZE ROUTING
+    // ---------------------------------------------------
+    function init() {
+      refreshIcons();
+      const rawSearch = window.location.search;
+      if (rawSearch && rawSearch.length > 1) {
+        const queryPart = rawSearch.substring(1);
+        const qIdx = queryPart.indexOf("?");
+        if (qIdx !== -1) {
+          const username = decodeURIComponent(queryPart.slice(0, qIdx));
+          const filename = decodeURIComponent(queryPart.slice(qIdx + 1));
+          if (username && filename) {
+            serveDirectFile(username, filename);
+            return;
+          }
+        }
+        const usernameOnly = decodeURIComponent(queryPart);
+        if (usernameOnly) {
+          renderPublicProfile(usernameOnly);
+          return;
+        }
+      }
+
+      // Main App Mode
+      mainApp.classList.remove("hidden");
+      mainApp.classList.add("flex");
+      const saved = loadSession();
+      if (saved && saved.username && saved.userKey) {
+        currentUser = saved;
+        enterDashboard();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
