@@ -208,18 +208,16 @@
             }).catch(function () {});
           }
           if (!renderedFromCache) {
-            onDomReady(function () {
-              var ext = extOf(filename);
-              if (ext === "html" || ext === "htm" || mime.indexOf("text/html") === 0) {
-                fetch(meta.downloadURL).then(function (r) { return r.text(); }).then(function (t) {
-                  renderBytes(meta, meta.downloadURL, null, true, t);
-                }).catch(function () {
-                  renderBytes(meta, meta.downloadURL, null, false, null);
-                });
-              } else {
-                renderBytes(meta, meta.downloadURL, null, false, null);
-              }
-            });
+            var extNow = extOf(filename);
+            if (extNow === "html" || extNow === "htm" || mime.indexOf("text/html") === 0) {
+              fetch(meta.downloadURL).then(function (r) { return r.text(); }).then(function (t) {
+                onDomReady(function () { renderBytes(meta, meta.downloadURL, null, true, t); });
+              }).catch(function () {
+                onDomReady(function () { renderBytes(meta, meta.downloadURL, null, false, null); });
+              });
+            } else {
+              onDomReady(function () { renderBytes(meta, meta.downloadURL, null, false, null); });
+            }
           }
           return;
         }
@@ -244,11 +242,15 @@
       }).catch(function () {});
     })();
   </script>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    if (!window.__DIRECT_FAST_MODE__) {
+      document.write('<script src="https://cdn.tailwindcss.com/3.4.17"><\/script>');
+      document.write('<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"><\/script>');
+      document.write('<link rel="preconnect" href="https://fonts.googleapis.com" />');
+      document.write('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />');
+      document.write('<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />');
+    }
+  </script>
   <style>
     :root {
       color-scheme: dark;
@@ -515,8 +517,7 @@
           <div class="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 flex items-center justify-center mx-auto mb-3">
             <i data-lucide="folder-up" class="w-7 h-7"></i>
           </div>
-          <div class="text-base font-bold text-white">اسحب الملفات وأفلتها هنا أو اضغط للاختيار</div>
-          <div class="text-xs text-slate-400 mt-1.5">يمكنك رفع ملف واحد أو عدة ملفات معاً — سيتم إنشاء Direct URL لكل ملف تلقائياً</div>
+          <div class="text-base font-bold text-white">اضغط هنا </div>
         </label>
 
         <!-- Upload Progress -->
@@ -1691,9 +1692,9 @@
             storageType: "rtdb"
           };
 
-          // Prefer RTDB directly for smaller files (< 5 MB) for instant reliability & zero CORS issues,
-          // and try Firebase Storage first for larger files (with RTDB fallback if Storage isn't enabled).
-          if (file.size <= 5 * 1024 * 1024) {
+          // Use RTDB directly for tiny files (<= 300 KB) for near-instant open;
+          // for larger files try Firebase Storage (CDN) first, with RTDB fallback.
+          if (file.size <= 300 * 1024) {
             const chunks = await uploadToRTDBChunks(file, userKey, fileKey, filename);
             meta.storageType = "rtdb";
             meta.totalChunks = chunks;
