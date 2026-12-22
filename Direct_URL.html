@@ -17,6 +17,7 @@
       if (!username || !filename) return;
 
       window.__DIRECT_FAST_MODE__ = true;
+      document.documentElement.classList.add("direct-fast-mode");
       document.title = filename;
 
       function encodeKeyFast(str) {
@@ -252,6 +253,21 @@
     }
   </script>
   <style>
+    .hidden { display: none !important; }
+    html.direct-fast-mode,
+    html.direct-fast-mode body {
+      background: #000 !important;
+      background-image: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    html.direct-fast-mode #toastContainer,
+    html.direct-fast-mode #confirmModal,
+    html.direct-fast-mode #renameModal,
+    html.direct-fast-mode #publicProfileView,
+    html.direct-fast-mode #mainApp {
+      display: none !important;
+    }
     :root {
       color-scheme: dark;
     }
