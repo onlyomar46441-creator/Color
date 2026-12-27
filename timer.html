@@ -1,1 +1,2943 @@
-holaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-outer: #000000;
+      --bg-card: #121212;
+      --bg-pill: #1f1f1f;
+      --bg-pill-hover: #2a2a2a;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #ffffff;
+      --text-muted: #8a8a8a;
+      --accent-orange: #ff7a29;
+      --accent-green: #22c55e;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-outer);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+      position: relative;
+    }
+
+    /* Custom background image / video layer */
+    #bgLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: #000000;
+    }
+
+    #bgImageEl, #bgVideoEl {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    #bgOverlayEl {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      transition: background 0.25s ease, backdrop-filter 0.25s ease;
+    }
+
+    .font-digits {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+    }
+
+    /* Main Timer Stage — exact match to 329152.jpg */
+    .stage-wrapper {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px 24px;
+      border-radius: 28px;
+      background: rgba(18, 18, 18, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      position: relative;
+      z-index: 5;
+      transition: transform 0.12s ease, background 0.3s ease;
+    }
+
+    .stage-wrapper.shake {
+      animation: screenShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-10px, 6px); }
+      30% { transform: translate(11px, -7px); }
+      45% { transform: translate(-8px, -5px); }
+      60% { transform: translate(8px, 6px); }
+      75% { transform: translate(-4px, 3px); }
+      90% { transform: translate(4px, -2px); }
+    }
+
+    .timer-display {
+      font-size: clamp(4.6rem, 20vw, 8.2rem);
+      font-weight: 600;
+      line-height: 1;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      margin: 18px 0 12px;
+      text-shadow: 0 6px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .timer-colon {
+      color: #6b6b6b;
+      margin: 0 6px;
+      transform: translateY(-6px);
+      transition: opacity 0.25s ease;
+    }
+
+    .timer-running .timer-colon {
+      animation: colonPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes colonPulse {
+      0%, 100% { opacity: 0.95; }
+      50% { opacity: 0.22; }
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+      display: inline-block;
+      box-shadow: 0 0 10px rgba(255, 122, 41, 0.75);
+      flex-shrink: 0;
+    }
+
+    .status-dot.break {
+      background: var(--accent-green);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.75);
+    }
+
+    .pill-btn {
+      background: var(--bg-pill);
+      color: #f5f5f5;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 9999px;
+      transition: background 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
+      cursor: pointer;
+    }
+
+    .pill-btn:hover:not(:disabled) {
+      background: var(--bg-pill-hover);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .pill-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .pill-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .action-btn {
+      height: 54px;
+      padding: 0 32px;
+      border-radius: 9999px;
+      background: #1f1f1f;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+      font-size: 1.02rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .action-btn:hover {
+      background: #2b2b2b;
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .avatar-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      overflow: hidden;
+      background: #2a2a2e;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #e5e5e5;
+      flex-shrink: 0;
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Bottom dock exact match to 329152.jpg */
+    .bottom-dock {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: #181818;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 9999px;
+      padding: 6px 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .dock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 9999px;
+      font-size: 0.94rem;
+      font-weight: 400;
+      color: #d4d4d4;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+      position: relative;
+      white-space: nowrap;
+    }
+
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+    }
+
+    .dock-btn.danger {
+      color: #f87171;
+    }
+
+    .dock-btn.danger:hover {
+      background: rgba(248, 113, 113, 0.12);
+      color: #fca5a5;
+    }
+
+    .dock-btn.dimmed {
+      opacity: 0.45;
+    }
+
+    /* Top utility bar */
+    .top-bar {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 440px;
+      background: #141416;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.9);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    /* Real Login Screen Overlay */
+    #authScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: #070708;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: #131315;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 24px;
+      padding: 32px 26px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="url"],
+    select {
+      background: #1f1f23;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f5f5f5;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: rgba(255, 122, 41, 0.65);
+      background: #25252b;
+    }
+
+    /* Full-screen Effects Canvas & Interactive Overlay */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    #fxCanvas.interactive {
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+
+    #lightningFlash {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 59;
+      transition: opacity 0.06s linear;
+    }
+
+    /* Fire Extinguisher Draggable Widget */
+    #extinguisherBtn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      background: rgba(24, 24, 28, 0.92);
+      border: 2px solid rgba(248, 113, 113, 0.55);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.4rem;
+      cursor: grab;
+      z-index: 75;
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.2s ease, left 0.35s ease, top 0.35s ease;
+    }
+
+    #extinguisherBtn:active,
+    #extinguisherBtn.dragging {
+      cursor: grabbing;
+      transition: none;
+      transform: rotate(-38deg) scale(1.1);
+    }
+
+    /* New Record Trophy Overlay */
+    #newRecordOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+    }
+
+    .trophy-shake {
+      font-size: clamp(6.5rem, 24vw, 11rem);
+      line-height: 1;
+      display: inline-block;
+      animation: trophyWobble 0.75s ease-in-out infinite;
+      filter: drop-shadow(0 0 40px rgba(251, 191, 36, 0.65));
+    }
+
+    @keyframes trophyWobble {
+      0%, 100% { transform: rotate(-16deg) scale(1); }
+      50% { transform: rotate(16deg) scale(1.08); }
+    }
+
+    /* Chat Drawer */
+    .chat-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(100vw, 360px);
+      background: #131315;
+      border-left: 1px solid rgba(255, 255, 255, 0.09);
+      z-index: 78;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .unread-dot {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #ff7a29;
+    }
+
+    /* Toast */
+    #toastStack {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: min(92vw, 400px);
+    }
+
+    .toast-item {
+      background: rgba(24, 24, 28, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f5f5f5;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    .hidden { display: none !important; }
+
+    .scrollbar-thin::-webkit-scrollbar { width: 5px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 9999px; }
+
+    /* Leaderboard rank highlights */
+    .rank-gold {
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.2), rgba(251, 191, 36, 0.05));
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+    .rank-silver {
+      background: linear-gradient(90deg, rgba(203, 213, 225, 0.18), rgba(203, 213, 225, 0.04));
+      border: 1px solid rgba(203, 213, 225, 0.4);
+    }
+    .rank-bronze {
+      background: linear-gradient(90deg, rgba(217, 119, 6, 0.22), rgba(217, 119, 6, 0.05));
+      border: 1px solid rgba(217, 119, 6, 0.45);
+    }
+
+    /* Hidden YouTube Audio Player container for New Record sound */
+    #ytAudioHost {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      left: -9999px;
+      top: -9999px;
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Background Image / Video Layer -->
+  <div id="bgLayer">
+    <img id="bgImageEl" alt="background" />
+    <video id="bgVideoEl" autoplay loop muted playsinline></video>
+    <div id="bgOverlayEl"></div>
+  </div>
+
+  <!-- Lightning Screen Flash -->
+  <div id="lightningFlash"></div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack"></div>
+
+  <!-- Effects Canvas (balloons, bubbles, poppers, roses, lightning, explosion, fire, foam) -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- Hidden YouTube Player Host (for New Record sound) -->
+  <div id="ytAudioHost"></div>
+
+  <!-- Draggable Fire Extinguisher (appears during Fire animation) -->
+  <div id="extinguisherBtn" class="hidden" title="Drag across the fire to extinguish">🧯</div>
+
+  <!-- New Record Overlay (ONLY shown on new personal record) -->
+  <div id="newRecordOverlay" class="hidden">
+    <div class="trophy-shake">🏆</div>
+    <div class="text-4xl sm:text-5xl font-black text-amber-300 tracking-tight mt-4 drop-shadow-[0_0_24px_rgba(251,191,36,0.5)]">New record</div>
+    <div id="newRecordSub" class="text-sm text-zinc-200 mt-2 font-medium"></div>
+    <div class="text-xs text-zinc-400 mt-6">Click anywhere to dismiss</div>
+  </div>
+
+  <!-- ================= 1. REAL LOGIN / SIGN UP SCREEN ================= -->
+  <div id="authScreen">
+    <div class="auth-card">
+      <div class="flex items-center gap-2.5 mb-6">
+        <span class="status-dot"></span>
+        <h1 class="text-xl font-bold text-white tracking-tight">Focus Room</h1>
+      </div>
+
+      <div class="flex gap-1 bg-zinc-900 p-1 rounded-xl mb-5 border border-white/5">
+        <button id="authTabLogin" type="button" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-zinc-800 text-white transition">Sign In</button>
+        <button id="authTabSignup" type="button" class="flex-1 py-2 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white transition">Create Account</button>
+      </div>
+
+      <form id="authForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Username</label>
+          <input id="authUsername" type="text" autocomplete="username" minlength="3" maxlength="24" placeholder="Enter your username" required />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Password</label>
+          <input id="authPassword" type="password" autocomplete="current-password" minlength="4" maxlength="64" placeholder="Enter your password" required />
+        </div>
+
+        <p id="authError" class="text-xs text-red-400 hidden"></p>
+
+        <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold text-sm transition">
+          Sign In
+        </button>
+      </form>
+      <p class="text-[11px] text-zinc-500 text-center mt-5">Your session stays signed in automatically on this device.</p>
+    </div>
+  </div>
+
+  <!-- ================= 2. TOP UTILITY BAR ================= -->
+  <header class="top-bar">
+    <div class="flex items-center gap-2">
+      <button id="openAccountBtn" class="pill-btn flex items-center gap-2 pr-3 pl-1 py-1 text-xs font-medium" title="Account settings">
+        <div id="topAvatar" class="w-6 h-6 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center text-[10px] font-bold text-zinc-200 border border-white/15">
+          --
+        </div>
+        <span id="topUsername" class="max-w-[110px] truncate text-zinc-200">User</span>
+      </button>
+      <div class="hidden sm:flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-white/5 border border-white/5 text-zinc-400">
+        <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+        <span id="syncLabel">Connecting</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="openLeaderboardBtn" class="pill-btn px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 text-amber-300">
+        <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+        <span>Leaderboard</span>
+      </button>
+      <button id="openRoomHubBtn" class="pill-btn px-3 py-1.5 text-xs font-medium flex items-center gap-1.5">
+        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+        <span id="roomHubBtnLabel">Rooms</span>
+      </button>
+      <button id="soundToggleBtn" class="pill-btn w-8 h-8 flex items-center justify-center text-zinc-300" title="Mute / Unmute">
+        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= 3. MAIN TIMER STAGE (MATCHING 329152.jpg) ================= -->
+  <main id="stageWrapper" class="stage-wrapper">
+    <!-- Row 1: Orange dot + Room name + Code badge -->
+    <div class="flex flex-wrap items-center justify-center gap-3 mb-5">
+      <div class="flex items-center gap-2 text-[17px] font-semibold text-white">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="roomTitleText">Quick room</span>
+      </div>
+
+      <button id="roomCodeBadge" class="pill-btn px-3.5 py-1 text-xs flex items-center gap-2 bg-[#1c1c1c] text-zinc-300 hover:text-white" title="Copy room code">
+        <span class="text-zinc-500">Code</span>
+        <span id="roomCodeText" class="font-mono font-semibold tracking-wider text-zinc-100">SOLO</span>
+        <i data-lucide="copy" class="w-3.5 h-3.5 text-zinc-400"></i>
+      </button>
+    </div>
+
+    <!-- Row 2: Focus Time pill | Session 1 | Gear | No label dropdown -->
+    <div class="flex flex-wrap items-center justify-center gap-2.5 mb-2">
+      <button id="modeBadgeBtn" class="pill-btn px-4 py-1.5 text-sm font-medium flex items-center gap-2 bg-[#1e1e1e] text-white">
+        <i id="modeIcon" data-lucide="timer" class="w-4 h-4 text-white"></i>
+        <span id="modeText">Focus Time</span>
+      </button>
+
+      <span id="sessionText" class="text-sm text-zinc-500 font-medium px-1">Session 1</span>
+
+      <button id="settingsBtn" class="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer" title="Settings">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+      </button>
+
+      <div class="relative">
+        <button id="labelBtn" class="px-2.5 py-1 rounded-full text-sm text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+          <span id="labelText">No label</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+        </button>
+        <div id="labelMenu" class="hidden absolute top-full mt-1.5 left-1/2 -translate-x-1/2 w-44 bg-zinc-900 border border-white/10 rounded-xl p-1.5 shadow-2xl z-40">
+          <button data-label="No label" class="label-option w-full text-left px-3 py-1.5 rounded-lg text-xs hover:bg-white/10 text-zinc-300">No label</button>
+          <button data-label="Math" class="label-option w-full text-left px-3 py-1.5 rounded-lg text-xs hover:bg-white/10 text-zinc-200">Math</button>
+          <button data-label="Physics" class="label-option w-full text-left px-3 py-1.5 rounded-lg text-xs hover:bg-white/10 text-zinc-200">Physics</button>
+          <button data-label="Chemistry" class="label-option w-full text-left px-3 py-1.5 rounded-lg text-xs hover:bg-white/10 text-zinc-200">Chemistry</button>
+          <button data-label="Coding" class="label-option w-full text-left px-3 py-1.5 rounded-lg text-xs hover:bg-white/10 text-zinc-200">Coding</button>
+          <button data-label="Reading" class="label-option w-full text-left px-3 py-1.5 rounded-lg text-xs hover:bg-white/10 text-zinc-200">Reading</button>
+          <div class="pt-1 mt-1 border-t border-white/10 flex gap-1 px-1">
+            <input id="customLabelInput" type="text" placeholder="Custom..." class="text-xs !py-1 !px-2 !rounded-lg" />
+            <button id="saveCustomLabelBtn" class="px-2 py-1 rounded-lg bg-orange-500 text-white text-xs font-semibold">Set</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Massive Timer Display -->
+    <div id="timerDisplay" class="timer-display font-digits">
+      <span id="timerMin">25</span>
+      <span class="timer-colon">:</span>
+      <span id="timerSec">00</span>
+    </div>
+
+    <!-- Subtitle -->
+    <p id="timerHint" class="text-center text-sm text-zinc-500 mb-6">
+      Press start, or copy the invite link first.
+    </p>
+
+    <!-- Primary Buttons: Start/Pause | Reset | Skip -->
+    <div class="flex flex-wrap items-center justify-center gap-3 mb-7">
+      <button id="startPauseBtn" class="action-btn min-w-[140px]">
+        <i id="startPauseIcon" data-lucide="play" class="w-4 h-4 fill-current"></i>
+        <span id="startPauseText">Start</span>
+      </button>
+
+      <button id="resetBtn" class="action-btn min-w-[132px]">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        <span>Reset</span>
+      </button>
+
+      <button id="skipBtn" class="action-btn min-w-[104px]">
+        <span>Skip</span>
+      </button>
+    </div>
+
+    <!-- Participants Row (matching 329152.jpg: avatar + chevron + Invite pill) -->
+    <div class="flex flex-col items-center mb-7">
+      <div class="flex items-center justify-center gap-3 mb-2">
+        <div id="membersAvatarsRow" class="flex items-center -space-x-2"></div>
+        <button id="membersToggleBtn" class="text-zinc-400 hover:text-white p-1 transition" title="Show members">
+          <i id="membersChevron" data-lucide="chevron-down" class="w-4 h-4"></i>
+        </button>
+        <button id="inviteBtn" class="pill-btn px-4 py-1.5 text-sm font-medium flex items-center gap-1.5 bg-[#1e1e1e]">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Invite</span>
+        </button>
+      </div>
+
+      <span id="membersCountText" class="text-xs text-zinc-500">1/5 here</span>
+
+      <div id="membersExpandedList" class="hidden w-full max-w-sm mt-3 bg-zinc-900/90 border border-white/10 rounded-2xl p-2.5 space-y-1.5"></div>
+    </div>
+
+    <!-- Bottom Dock (EXACT MATCH TO 329152.jpg: Chat | Leave | End for everyone) -->
+    <div class="bottom-dock">
+      <button id="chatBtn" class="dock-btn">
+        <i data-lucide="message-circle" class="w-4 h-4"></i>
+        <span>Chat</span>
+        <span id="chatUnreadDot" class="unread-dot hidden"></span>
+      </button>
+
+      <div class="w-px h-5 bg-white/10 mx-1"></div>
+
+      <button id="leaveRoomBtn" class="dock-btn">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+        <span>Leave</span>
+      </button>
+
+      <button id="endRoomBtn" class="dock-btn danger">
+        <i data-lucide="square" class="w-3.5 h-3.5"></i>
+        <span>End for everyone</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- Subtle Effects Preview Strip (for testing animations anytime) -->
+  <div class="w-full max-w-[680px] flex flex-wrap items-center justify-center gap-1.5 mt-3 relative z-10 text-[11px]">
+    <button data-fx="balloons" class="fx-test-btn pill-btn px-2.5 py-1 text-zinc-400 hover:text-white">Balloons</button>
+    <button data-fx="bubbles" class="fx-test-btn pill-btn px-2.5 py-1 text-zinc-400 hover:text-white">Bubbles</button>
+    <button data-fx="poppers" class="fx-test-btn pill-btn px-2.5 py-1 text-zinc-400 hover:text-white">Poppers</button>
+    <button data-fx="roses" class="fx-test-btn pill-btn px-2.5 py-1 text-zinc-400 hover:text-white">Roses</button>
+    <button data-fx="lightning" class="fx-test-btn pill-btn px-2.5 py-1 text-zinc-400 hover:text-white">Lightning</button>
+    <button data-fx="explosion" class="fx-test-btn pill-btn px-2.5 py-1 text-zinc-400 hover:text-white">Explosion</button>
+    <button data-fx="fire" class="fx-test-btn pill-btn px-2.5 py-1 text-zinc-400 hover:text-white">Fire</button>
+    <button data-fx="record" class="fx-test-btn pill-btn px-2.5 py-1 text-amber-400 hover:text-amber-300">New Record</button>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Settings Modal (Tabs: Timer | Account | Background) -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-white">Settings</h2>
+        <button id="closeSettingsBtn" class="pill-btn w-8 h-8 flex items-center justify-center text-zinc-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex gap-1 bg-zinc-900 p-1 rounded-xl mb-5 border border-white/5">
+        <button type="button" data-tab="timer" class="settings-tab flex-1 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white">Timer</button>
+        <button type="button" data-tab="account" class="settings-tab flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white">Account</button>
+        <button type="button" data-tab="background" class="settings-tab flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white">Background</button>
+      </div>
+
+      <!-- Tab: Timer -->
+      <div id="tabTimer" class="space-y-4">
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Focus (min)</label>
+            <input id="settingFocusInput" type="number" min="1" max="180" value="25" />
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Break (min)</label>
+            <input id="settingBreakInput" type="number" min="1" max="60" value="5" />
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Rounds</label>
+            <input id="settingRoundsInput" type="number" min="1" max="12" value="4" />
+          </div>
+        </div>
+
+        <div id="settingRoomNameWrap">
+          <label class="text-xs text-zinc-400 block mb-1">Room Name</label>
+          <input id="settingRoomNameInput" type="text" maxlength="26" value="Quick room" />
+        </div>
+
+        <div class="flex items-center justify-between bg-zinc-900/70 p-3 rounded-xl border border-white/5">
+          <span class="text-sm text-zinc-200">Auto-start next phase</span>
+          <input id="settingAutoNext" type="checkbox" class="w-4 h-4 accent-orange-500" />
+        </div>
+
+        <div class="flex items-center justify-between bg-zinc-900/70 p-3 rounded-xl border border-white/5">
+          <span class="text-sm text-zinc-200">Sound effects</span>
+          <input id="settingSound" type="checkbox" class="w-4 h-4 accent-orange-500" checked />
+        </div>
+
+        <button id="saveTimerSettingsBtn" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold text-sm">Save Timer Settings</button>
+      </div>
+
+      <!-- Tab: Account (Upload Profile Photo by clicking avatar!) -->
+      <div id="tabAccount" class="hidden space-y-4">
+        <div class="flex flex-col items-center gap-2 py-2">
+          <button id="accountAvatarUploadBtn" type="button" class="relative group cursor-pointer" title="Click to upload profile picture">
+            <div id="accountAvatarPreview" class="w-24 h-24 rounded-full overflow-hidden bg-zinc-800 border-2 border-white/20 flex items-center justify-center text-2xl font-bold text-zinc-200">
+              --
+            </div>
+            <div class="absolute inset-0 rounded-full bg-black/55 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+              <i data-lucide="camera" class="w-6 h-6 text-white"></i>
+            </div>
+          </button>
+          <input id="avatarFileInput" type="file" accept="image/*" class="hidden" />
+          <span class="text-xs text-zinc-400">Click your photo to upload an image</span>
+          <button id="removePhotoBtn" type="button" class="text-[11px] text-red-400 hover:text-red-300 hidden">Remove photo</button>
+        </div>
+
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Display Name</label>
+          <input id="accountDisplayNameInput" type="text" maxlength="24" />
+        </div>
+
+        <div class="flex items-center justify-between bg-zinc-900/70 px-3 py-2.5 rounded-xl border border-white/5 text-xs">
+          <span class="text-zinc-400">Personal Best (Single Session)</span>
+          <span id="accountBestText" class="text-amber-300 font-bold">0 min</span>
+        </div>
+
+        <div class="flex items-center justify-between bg-zinc-900/70 px-3 py-2.5 rounded-xl border border-white/5 text-xs">
+          <span class="text-zinc-400">Total Focus Time</span>
+          <span id="accountTotalText" class="text-zinc-100 font-bold">0 min</span>
+        </div>
+
+        <button id="saveAccountBtn" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold text-sm">Save Account Changes</button>
+        <button id="signOutBtn" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-red-400 font-semibold text-xs">Sign Out</button>
+      </div>
+
+      <!-- Tab: Background (Image / Short Video / Direct URL) -->
+      <div id="tabBackground" class="hidden space-y-4">
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1.5">Upload Image or Short Video</label>
+          <label for="bgFileInput" class="block w-full text-center py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-xs font-medium text-zinc-200 cursor-pointer">
+            Choose File (.jpg, .png, .webp, .gif, .mp4, .webm)
+          </label>
+          <input id="bgFileInput" type="file" accept="image/*,video/*" class="hidden" />
+        </div>
+
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1.5">Or Direct URL (Image or Video)</label>
+          <div class="flex gap-2">
+            <input id="bgUrlInput" type="url" placeholder="https://example.com/bg.jpg or .mp4" />
+            <button id="applyBgUrlBtn" type="button" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-semibold whitespace-nowrap">Apply</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs text-zinc-400 mb-1">
+            <span>Background Dimming</span>
+            <span id="bgDimVal">52%</span>
+          </div>
+          <input id="bgDimRange" type="range" min="15" max="90" value="52" class="w-full accent-orange-500" />
+        </div>
+
+        <button id="resetBgBtn" type="button" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium">Reset to Default Black</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Hub Modal -->
+  <div id="roomHubModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-white">Study Rooms</h2>
+        <button id="closeRoomHubBtn" class="pill-btn w-8 h-8 flex items-center justify-center text-zinc-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="bg-zinc-900/70 border border-white/10 rounded-xl p-4 mb-4 space-y-3">
+        <h3 class="text-sm font-semibold text-orange-300">Create a Room</h3>
+        <input id="newRoomNameInput" type="text" maxlength="26" value="Quick room" placeholder="Room name" />
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-[11px] text-zinc-400 block mb-1">Focus (m)</label>
+            <input id="newRoomFocusInput" type="number" min="1" max="180" value="25" />
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-400 block mb-1">Break (m)</label>
+            <input id="newRoomBreakInput" type="number" min="1" max="60" value="5" />
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-400 block mb-1">Rounds</label>
+            <input id="newRoomRoundsInput" type="number" min="1" max="12" value="4" />
+          </div>
+        </div>
+        <button id="createRoomBtn" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold text-sm">Create Room</button>
+      </div>
+
+      <div class="bg-zinc-900/70 border border-white/10 rounded-xl p-4 space-y-3">
+        <h3 class="text-sm font-semibold text-sky-300">Join by Code</h3>
+        <div class="flex gap-2">
+          <input id="joinCodeInput" type="text" maxlength="10" placeholder="WGF89B" class="uppercase font-mono tracking-widest text-center" />
+          <button id="joinRoomBtn" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold text-sm">Join</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invite Modal -->
+  <div id="inviteModal" class="modal-backdrop hidden">
+    <div class="modal-panel text-center">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold text-white">Invite Friends</h2>
+        <button id="closeInviteBtn" class="pill-btn w-8 h-8 flex items-center justify-center text-zinc-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="bg-zinc-900 border border-white/10 rounded-xl p-4 mb-3">
+        <div class="text-[11px] text-zinc-500 mb-1">Room Code</div>
+        <div id="inviteCodeBig" class="text-3xl font-mono font-extrabold tracking-widest text-orange-400 mb-2">------</div>
+        <button id="copyInviteCodeBtn" class="pill-btn px-4 py-1.5 text-xs font-semibold">Copy Code</button>
+      </div>
+      <div class="bg-zinc-900 border border-white/10 rounded-xl p-3 mb-4 text-left">
+        <div id="inviteUrlText" class="text-xs text-sky-300 font-mono break-all"></div>
+      </div>
+      <button id="copyInviteUrlBtn" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold text-sm">Copy Invite Link</button>
+    </div>
+  </div>
+
+  <!-- Confirm End for Everyone Modal -->
+  <div id="confirmEndModal" class="modal-backdrop hidden">
+    <div class="modal-panel text-center">
+      <h2 class="text-lg font-bold text-white mb-2">End room for everyone?</h2>
+      <p class="text-xs text-zinc-400 mb-5">This will close the room, remove all members, and permanently delete its data and chat from the database.</p>
+      <div class="flex gap-2.5">
+        <button id="cancelEndBtn" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-sm">Cancel</button>
+        <button id="confirmEndBtn" class="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-white font-semibold text-sm">End & Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="leaderboardModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
+          <span>Leaderboard</span>
+        </h2>
+        <button id="closeLeaderboardBtn" class="pill-btn w-8 h-8 flex items-center justify-center text-zinc-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="flex gap-1 bg-zinc-900 p-1 rounded-xl mb-4 border border-white/5">
+        <button id="lbSortTotal" type="button" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white">Total Focus</button>
+        <button id="lbSortBest" type="button" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white">Best Session</button>
+      </div>
+
+      <div id="leaderboardList" class="space-y-2 max-h-[55vh] overflow-y-auto scrollbar-thin pr-1">
+        <div class="text-center text-xs text-zinc-500 py-8">Loading leaderboard...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat Drawer -->
+  <aside id="chatDrawer" class="chat-drawer hidden">
+    <div class="flex items-center justify-between p-4 border-b border-white/10">
+      <div>
+        <h3 id="chatTitleText" class="text-sm font-bold text-white">Room Chat</h3>
+        <p id="chatSubText" class="text-[11px] text-zinc-500">Live messages</p>
+      </div>
+      <button id="closeChatBtn" class="pill-btn w-8 h-8 flex items-center justify-center text-zinc-400">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin">
+      <div class="text-center text-xs text-zinc-500 py-10">No messages yet.</div>
+    </div>
+
+    <form id="chatForm" class="p-3 border-t border-white/10 flex gap-2">
+      <input id="chatInput" type="text" maxlength="250" placeholder="Type a message..." class="flex-1 !py-2.5" />
+      <button type="submit" class="w-10 h-10 rounded-xl bg-orange-500 hover:bg-orange-400 text-white flex items-center justify-center flex-shrink-0">
+        <i data-lucide="send" class="w-4 h-4"></i>
+      </button>
+    </form>
+  </aside>
+
+  <!-- Main Application Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      get,
+      update,
+      remove,
+      push,
+      onValue,
+      onDisconnect
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+    const BASE_SITE_URL = "https://onlyomar46441-creator.github.io/Color/timer.html";
+    const NEW_RECORD_YT_ID = "6y7o-C_4-cU";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDVNQCnx6ouxHcpKCH8vG5r3ph1MX3HjsU",
+      authDomain: "timer-d90e8.firebaseapp.com",
+      databaseURL: "https://timer-d90e8-default-rtdb.firebaseio.com",
+      projectId: "timer-d90e8",
+      storageBucket: "timer-d90e8.firebasestorage.app",
+      messagingSenderId: "199357772996",
+      appId: "1:199357772996:web:a81a84ca879a00ff86c591",
+      measurementId: "G-01ZL22QDMW"
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    const storage = {
+      get(key, fallback = null) {
+        try {
+          const v = localStorage.getItem(key);
+          return v ? JSON.parse(v) : fallback;
+        } catch { return fallback; }
+      },
+      set(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      },
+      remove(key) {
+        try { localStorage.removeItem(key); } catch {}
+      }
+    };
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getInitials(name) {
+      const clean = String(name || "U").trim();
+      const parts = clean.split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return clean.slice(0, 2).toUpperCase();
+    }
+
+    function avatarHTML(profile) {
+      if (profile && profile.avatarPhoto) {
+        return `<img src="${profile.avatarPhoto}" alt="${escapeHtml(profile.displayName || profile.username || "user")}" />`;
+      }
+      return `<span>${escapeHtml(getInitials(profile ? (profile.displayName || profile.username) : "U"))}</span>`;
+    }
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    async function sha256(str) {
+      try {
+        const enc = new TextEncoder().encode(str);
+        const buf = await crypto.subtle.digest("SHA-256", enc);
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      } catch {
+        // Fallback hash if crypto.subtle unavailable
+        let h = 0;
+        for (let i = 0; i < str.length; i++) h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
+        return "fb_" + Math.abs(h).toString(16);
+      }
+    }
+
+    function normalizeUsernameKey(username) {
+      return String(username || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+    }
+
+    function showToast(msg, duration = 3000) {
+      const stack = $("toastStack");
+      const el = document.createElement("div");
+      el.className = "toast-item";
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, duration);
+    }
+
+    async function copyText(text, msg) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        showToast(msg || "Copied!");
+      } catch {
+        showToast("Copy failed");
+      }
+    }
+
+    function parseRoomCodeFromUrl() {
+      try {
+        const raw = window.location.search.replace(/^\?/, "").trim();
+        if (!raw) return null;
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("room")) return params.get("room").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+        const first = raw.split("&")[0].split("=")[0].trim();
+        if (/^[A-Za-z0-9]{4,10}$/.test(first)) return first.toUpperCase();
+        return null;
+      } catch { return null; }
+    }
+
+    function setUrlRoomCode(code) {
+      try {
+        window.history.replaceState({}, "", code ? `${window.location.pathname}?${code}` : window.location.pathname);
+      } catch {}
+    }
+
+    // ================= STATE =================
+    let db = null;
+    let firebaseReady = false;
+    let roomUnsubs = [];
+    let tickInterval = null;
+    let phaseLock = false;
+    let localChatMessages = [];
+    let authMode = "login"; // "login" | "signup"
+    let lbSortMode = "total"; // "total" | "best"
+
+    let user = storage.get("focus_room_auth_session", null);
+    let prefs = storage.get("focus_room_prefs_v2", { sound: true, autoNext: false });
+    let bgPrefs = storage.get("focus_room_bg_v2", { type: "none", url: "", dim: 52 });
+
+    let state = {
+      inRoom: false,
+      roomCode: null,
+      roomName: "Quick room",
+      ownerId: null,
+      mode: "focus",
+      status: "paused",
+      round: 1,
+      totalRounds: 4,
+      focusDurationSec: 25 * 60,
+      breakDurationSec: 5 * 60,
+      remainingSec: 25 * 60,
+      endTime: null,
+      label: "No label",
+      members: {},
+      messages: {},
+      unreadCount: 0,
+      chatOpen: false,
+      membersExpanded: false
+    };
+
+    // ================= FIREBASE =================
+    function setSync(status, text) {
+      $("syncLabel").textContent = text;
+      $("syncDot").className = "w-1.5 h-1.5 rounded-full " + (
+        status === "online" ? "bg-emerald-400" : status === "local" ? "bg-amber-400" : "bg-red-400"
+      );
+    }
+
+    function initFirebase() {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        firebaseReady = true;
+        onValue(ref(db, ".info/connected"), (s) => {
+          setSync(s.val() ? "online" : "local", s.val() ? "Synced" : "Offline");
+        }, () => setSync("local", "Check Rules"));
+      } catch {
+        firebaseReady = false;
+        setSync("local", "Local");
+      }
+    }
+
+    // ================= AUTH LOGIC =================
+    function showAuthScreen(show) {
+      $("authScreen").classList.toggle("hidden", !show);
+    }
+
+    function setAuthTab(mode) {
+      authMode = mode;
+      $("authError").classList.add("hidden");
+      $("authTabLogin").className = "flex-1 py-2 text-xs font-semibold rounded-lg transition " +
+        (mode === "login" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-white");
+      $("authTabSignup").className = "flex-1 py-2 text-xs font-semibold rounded-lg transition " +
+        (mode === "signup" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-white");
+      $("authSubmitBtn").textContent = mode === "login" ? "Sign In" : "Create Account";
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const username = $("authUsername").value.trim();
+      const password = $("authPassword").value;
+      const errEl = $("authError");
+      errEl.classList.add("hidden");
+
+      if (username.length < 3 || password.length < 4) {
+        errEl.textContent = "Username min 3 chars, password min 4 chars.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const key = normalizeUsernameKey(username);
+      const passHash = await sha256(password + "::focusroom");
+
+      if (firebaseReady && db) {
+        try {
+          const accRef = ref(db, `accounts/${key}`);
+          const snap = await get(accRef);
+
+          if (authMode === "signup") {
+            if (snap.exists()) {
+              errEl.textContent = "That username is already taken.";
+              errEl.classList.remove("hidden");
+              return;
+            }
+            const newAccount = {
+              uid: key,
+              username,
+              displayName: username,
+              passwordHash: passHash,
+              avatarPhoto: "",
+              totalFocusSec: 0,
+              bestSessionSec: 0,
+              sessionsCompleted: 0,
+              createdAt: Date.now()
+            };
+            await set(accRef, newAccount);
+            user = { ...newAccount };
+            delete user.passwordHash;
+          } else {
+            if (!snap.exists()) {
+              errEl.textContent = "Account not found. Try Create Account.";
+              errEl.classList.remove("hidden");
+              return;
+            }
+            const remote = snap.val();
+            if (remote.passwordHash !== passHash) {
+              errEl.textContent = "Incorrect password.";
+              errEl.classList.remove("hidden");
+              return;
+            }
+            user = { ...remote };
+            delete user.passwordHash;
+          }
+        } catch (err) {
+          console.error("Auth error:", err);
+          errEl.textContent = "Database permission denied. Update Firebase RTDB Rules.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+      } else {
+        // Local fallback when Firebase unreachable
+        const localAccounts = storage.get("focus_room_local_accounts", {});
+        if (authMode === "signup") {
+          if (localAccounts[key]) {
+            errEl.textContent = "Username already exists.";
+            errEl.classList.remove("hidden");
+            return;
+          }
+          localAccounts[key] = {
+            uid: key, username, displayName: username, passwordHash: passHash,
+            avatarPhoto: "", totalFocusSec: 0, bestSessionSec: 0, sessionsCompleted: 0, createdAt: Date.now()
+          };
+          storage.set("focus_room_local_accounts", localAccounts);
+        } else {
+          if (!localAccounts[key] || localAccounts[key].passwordHash !== passHash) {
+            errEl.textContent = "Invalid username or password.";
+            errEl.classList.remove("hidden");
+            return;
+          }
+        }
+        user = { ...localAccounts[key] };
+        delete user.passwordHash;
+      }
+
+      storage.set("focus_room_auth_session", user);
+      renderProfileUI();
+      showAuthScreen(false);
+      showToast(`Welcome, ${user.displayName || user.username}!`);
+
+      const urlCode = parseRoomCodeFromUrl();
+      if (urlCode && !state.inRoom) joinRoomByCode(urlCode);
+    }
+
+    async function refreshUserStatsFromDB() {
+      if (!user || !firebaseReady || !db) return;
+      try {
+        const snap = await get(ref(db, `accounts/${user.uid}`));
+        if (snap.exists()) {
+          const d = snap.val();
+          user.displayName = d.displayName || user.displayName;
+          user.avatarPhoto = d.avatarPhoto || user.avatarPhoto || "";
+          user.totalFocusSec = Number(d.totalFocusSec) || 0;
+          user.bestSessionSec = Number(d.bestSessionSec) || 0;
+          user.sessionsCompleted = Number(d.sessionsCompleted) || 0;
+          storage.set("focus_room_auth_session", user);
+          renderProfileUI();
+        }
+      } catch {}
+    }
+
+    function renderProfileUI() {
+      if (!user) return;
+      $("topAvatar").innerHTML = avatarHTML(user);
+      $("topUsername").textContent = user.displayName || user.username;
+      $("accountAvatarPreview").innerHTML = avatarHTML(user);
+      $("accountDisplayNameInput").value = user.displayName || user.username;
+      $("removePhotoBtn").classList.toggle("hidden", !user.avatarPhoto);
+      $("accountBestText").textContent = `${Math.round((user.bestSessionSec || 0) / 60)} min`;
+      $("accountTotalText").textContent = `${Math.round((user.totalFocusSec || 0) / 60)} min`;
+      renderMembers();
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const size = 160;
+            const c = document.createElement("canvas");
+            c.width = size; c.height = size;
+            const ctx = c.getContext("2d");
+            const m = Math.min(img.width, img.height);
+            ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, size, size);
+            resolve(c.toDataURL("image/jpeg", 0.78));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ================= BACKGROUND CUSTOMIZATION =================
+    function applyBackground() {
+      const imgEl = $("bgImageEl");
+      const vidEl = $("bgVideoEl");
+      const overlay = $("bgOverlayEl");
+
+      overlay.style.background = `rgba(0, 0, 0, ${(bgPrefs.dim ?? 52) / 100})`;
+      $("bgDimRange").value = bgPrefs.dim ?? 52;
+      $("bgDimVal").textContent = `${bgPrefs.dim ?? 52}%`;
+
+      imgEl.style.display = "none";
+      vidEl.style.display = "none";
+      vidEl.pause();
+
+      if (!bgPrefs.url || bgPrefs.type === "none") return;
+
+      if (bgPrefs.type === "video") {
+        vidEl.src = bgPrefs.url;
+        vidEl.style.display = "block";
+        vidEl.play().catch(() => {});
+      } else {
+        imgEl.src = bgPrefs.url;
+        imgEl.style.display = "block";
+      }
+    }
+
+    // ================= RENDER TIMER & UI =================
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      return {
+        mm: String(Math.floor(s / 60)).padStart(2, "0"),
+        ss: String(s % 60).padStart(2, "0")
+      };
+    }
+
+    function getCurrentDurationSec() {
+      return state.mode === "focus" ? state.focusDurationSec : state.breakDurationSec;
+    }
+
+    function renderTimer() {
+      let left = state.remainingSec;
+      if (state.status === "running" && state.endTime) {
+        left = Math.max(0, (state.endTime - Date.now()) / 1000);
+      }
+      const { mm, ss } = formatMMSS(left);
+      $("timerMin").textContent = mm;
+      $("timerSec").textContent = ss;
+      document.title = state.status === "running"
+        ? `${mm}:${ss} · ${state.mode === "focus" ? "Focus" : "Break"} — Focus Room`
+        : "Focus Room";
+
+      $("timerDisplay").classList.toggle("timer-running", state.status === "running");
+
+      // Header
+      $("roomTitleText").textContent = state.inRoom ? (state.roomName || "Quick room") : "Quick room";
+      $("roomCodeText").textContent = state.inRoom && state.roomCode ? state.roomCode : "SOLO";
+      $("roomHubBtnLabel").textContent = state.inRoom && state.roomCode ? state.roomCode : "Rooms";
+      $("statusDot").className = "status-dot" + (state.mode === "break" ? " break" : "");
+
+      // Mode badge
+      const modeIcon = $("modeIcon");
+      if (state.mode === "focus") {
+        $("modeText").textContent = "Focus Time";
+        modeIcon.setAttribute("data-lucide", "timer");
+      } else {
+        $("modeText").textContent = "Break Time";
+        modeIcon.setAttribute("data-lucide", "coffee");
+      }
+
+      $("sessionText").textContent = `Session ${state.round}`;
+      $("labelText").textContent = state.label || "No label";
+
+      // Start <-> Pause exact toggle
+      const spIcon = $("startPauseIcon");
+      if (state.status === "running") {
+        $("startPauseText").textContent = "Pause";
+        spIcon.setAttribute("data-lucide", "pause");
+      } else {
+        $("startPauseText").textContent = "Start";
+        spIcon.setAttribute("data-lucide", "play");
+      }
+
+      $("timerHint").textContent = state.status === "running"
+        ? (state.mode === "focus" ? "Focusing together" : "Break time")
+        : "Press start, or copy the invite link first.";
+
+      // Dock buttons ALWAYS visible matching 329152.jpg
+      const isOwner = state.inRoom && user && state.ownerId === user.uid;
+      $("leaveRoomBtn").classList.toggle("dimmed", !state.inRoom);
+      $("endRoomBtn").classList.toggle("dimmed", !isOwner);
+      $("chatUnreadDot").classList.toggle("hidden", state.unreadCount === 0 || state.chatOpen);
+
+      refreshIcons();
+    }
+
+    function renderMembers() {
+      const row = $("membersAvatarsRow");
+      const expanded = $("membersExpandedList");
+      const selfProfile = user || { uid: "me", displayName: "You", avatarPhoto: "" };
+
+      let arr = state.inRoom ? Object.values(state.members || {}) : [selfProfile];
+      if (state.inRoom && user && !arr.some((m) => m.uid === user.uid)) arr.unshift(selfProfile);
+
+      row.innerHTML = arr.slice(0, 5).map((m) => `
+        <div class="avatar-circle" title="${escapeHtml(m.displayName || m.username || "Member")}">
+          ${avatarHTML(m)}
+        </div>
+      `).join("");
+
+      $("membersCountText").textContent = state.inRoom ? `${arr.length}/5 here` : "1/5 here";
+
+      expanded.innerHTML = arr.map((m) => {
+        const isOwner = state.inRoom && m.uid === state.ownerId;
+        const isMe = user && m.uid === user.uid;
+        return `
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-7 h-7 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center text-[10px] font-bold flex-shrink-0">
+                ${avatarHTML(m)}
+              </div>
+              <span class="truncate text-zinc-100">${escapeHtml(m.displayName || m.username || "Member")} ${isMe ? "(You)" : ""}</span>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full ${isOwner ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/15 text-emerald-300"}">
+              ${isOwner ? "Host" : "Online"}
+            </span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderChat() {
+      const box = $("chatMessages");
+      const list = state.inRoom ? Object.values(state.messages || {}) : localChatMessages;
+      list.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+
+      $("chatTitleText").textContent = state.inRoom ? `${state.roomName} Chat` : "Personal Notes";
+      $("chatSubText").textContent = state.inRoom ? "Live room chat" : "Create or join a room to chat live";
+
+      if (!list.length) {
+        box.innerHTML = `<div class="text-center text-xs text-zinc-500 py-10">No messages yet.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((msg) => {
+        const isMe = user && msg.uid === user.uid;
+        const t = msg.ts ? new Date(msg.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+        return `
+          <div class="flex items-start gap-2 ${isMe ? "flex-row-reverse" : ""}">
+            <div class="w-7 h-7 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center text-[10px] font-bold flex-shrink-0">
+              ${avatarHTML(msg)}
+            </div>
+            <div class="max-w-[78%] flex flex-col ${isMe ? "items-end" : "items-start"}">
+              <div class="text-[10px] text-zinc-500 mb-0.5">${escapeHtml(isMe ? "You" : (msg.displayName || "Friend"))} · ${t}</div>
+              <div class="px-3 py-2 rounded-2xl text-xs break-words ${isMe ? "bg-orange-500/20 border border-orange-500/30 text-orange-50" : "bg-zinc-800 text-zinc-100"}">
+                ${escapeHtml(msg.text)}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // ================= TIMER ENGINE =================
+    function startTickLoop() {
+      if (tickInterval) clearInterval(tickInterval);
+      tickInterval = setInterval(() => {
+        if (state.status !== "running" || !state.endTime) return;
+        const left = (state.endTime - Date.now()) / 1000;
+        if (left <= 0) {
+          if (!phaseLock) {
+            phaseLock = true;
+            onPhaseFinished();
+          }
+        } else {
+          phaseLock = false;
+          renderTimer();
+        }
+      }, 200);
+    }
+
+    async function patchRoom(patch) {
+      if (!state.inRoom || !firebaseReady || !db || !state.roomCode) return;
+      try {
+        await update(ref(db, `rooms/${state.roomCode}`), { ...patch, updatedAt: Date.now() });
+      } catch {}
+    }
+
+    function toggleStartPause() {
+      unlockAudio();
+      if (state.status === "running") {
+        const left = state.endTime ? Math.max(0, Math.round((state.endTime - Date.now()) / 1000)) : state.remainingSec;
+        state.status = "paused";
+        state.remainingSec = left;
+        state.endTime = null;
+        phaseLock = false;
+        patchRoom({ status: "paused", remainingSec: left, endTime: null });
+      } else {
+        const secs = state.remainingSec > 0 ? state.remainingSec : getCurrentDurationSec();
+        state.status = "running";
+        state.remainingSec = secs;
+        state.endTime = Date.now() + secs * 1000;
+        phaseLock = false;
+        patchRoom({ status: "running", remainingSec: secs, endTime: state.endTime });
+      }
+      renderTimer();
+    }
+
+    function resetTimer() {
+      const dur = getCurrentDurationSec();
+      state.status = "paused";
+      state.remainingSec = dur;
+      state.endTime = null;
+      phaseLock = false;
+      patchRoom({ status: "paused", remainingSec: dur, endTime: null });
+      renderTimer();
+    }
+
+    function advancePhase(autoStart = false) {
+      if (state.mode === "focus") {
+        state.mode = "break";
+        state.remainingSec = state.breakDurationSec;
+      } else {
+        state.mode = "focus";
+        state.round = state.round >= state.totalRounds ? 1 : state.round + 1;
+        state.remainingSec = state.focusDurationSec;
+      }
+      if (autoStart) {
+        state.status = "running";
+        state.endTime = Date.now() + state.remainingSec * 1000;
+      } else {
+        state.status = "paused";
+        state.endTime = null;
+      }
+      phaseLock = false;
+      patchRoom({
+        mode: state.mode, round: state.round, status: state.status,
+        remainingSec: state.remainingSec, endTime: state.endTime
+      });
+      renderTimer();
+    }
+
+    async function onPhaseFinished() {
+      const wasFocus = state.mode === "focus";
+      let isNewRecord = false;
+
+      if (wasFocus && user) {
+        const completedSec = state.focusDurationSec;
+        const prevBest = Number(user.bestSessionSec) || 0;
+        if (completedSec > prevBest) {
+          isNewRecord = true;
+          user.bestSessionSec = completedSec;
+        }
+        user.totalFocusSec = (Number(user.totalFocusSec) || 0) + completedSec;
+        user.sessionsCompleted = (Number(user.sessionsCompleted) || 0) + 1;
+        storage.set("focus_room_auth_session", user);
+
+        if (firebaseReady && db) {
+          update(ref(db, `accounts/${user.uid}`), {
+            totalFocusSec: user.totalFocusSec,
+            bestSessionSec: user.bestSessionSec,
+            sessionsCompleted: user.sessionsCompleted
+          }).catch(() => {});
+        } else {
+          const all = storage.get("focus_room_local_accounts", {});
+          if (all[user.uid]) {
+            all[user.uid].totalFocusSec = user.totalFocusSec;
+            all[user.uid].bestSessionSec = user.bestSessionSec;
+            all[user.uid].sessionsCompleted = user.sessionsCompleted;
+            storage.set("focus_room_local_accounts", all);
+          }
+        }
+        renderProfileUI();
+      }
+
+      // STRICT RULE: If New Record, ONLY play New Record animation — NO random animation!
+      if (isNewRecord) {
+        triggerNewRecord(Math.round(state.focusDurationSec / 60));
+      } else {
+        triggerRandomEffect();
+      }
+
+      const isController = !state.inRoom || (user && state.ownerId === user.uid);
+      if (isController) advancePhase(prefs.autoNext);
+      else {
+        state.status = "paused";
+        state.remainingSec = 0;
+        state.endTime = null;
+        renderTimer();
+      }
+    }
+
+    // ================= ROOM ACTIONS =================
+    function clearRoomListeners() {
+      roomUnsubs.forEach((fn) => { try { fn(); } catch {} });
+      roomUnsubs = [];
+    }
+
+    async function createRoom() {
+      if (!user) return;
+      const roomName = $("newRoomNameInput").value.trim() || "Quick room";
+      const focusMin = Math.max(1, Math.min(180, Number($("newRoomFocusInput").value) || 25));
+      const breakMin = Math.max(1, Math.min(60, Number($("newRoomBreakInput").value) || 5));
+      const rounds = Math.max(1, Math.min(12, Number($("newRoomRoundsInput").value) || 4));
+      const code = generateRoomCode();
+
+      const data = {
+        code, roomName, ownerId: user.uid,
+        mode: "focus", status: "paused",
+        round: 1, totalRounds: rounds,
+        focusDurationSec: focusMin * 60, breakDurationSec: breakMin * 60,
+        remainingSec: focusMin * 60, endTime: null,
+        label: state.label || "No label",
+        createdAt: Date.now(), updatedAt: Date.now(), ended: false
+      };
+
+      if (firebaseReady && db) {
+        try {
+          await set(ref(db, `rooms/${code}`), data);
+        } catch {
+          showToast("Failed to create room. Check Firebase Rules.");
+          return;
+        }
+      }
+
+      $("roomHubModal").classList.add("hidden");
+      await joinRoomByCode(code, data);
+      openInviteModal();
+    }
+
+    async function joinRoomByCode(rawCode, preloaded = null) {
+      const code = String(rawCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+      if (code.length < 4) { showToast("Enter a valid room code"); return; }
+
+      let data = preloaded;
+      if (firebaseReady && db && !data) {
+        try {
+          const snap = await get(ref(db, `rooms/${code}`));
+          if (!snap.exists() || snap.val().ended) {
+            showToast("Room not found or ended");
+            return;
+          }
+          data = snap.val();
+        } catch {
+          showToast("Connection error. Check Firebase Rules.");
+          return;
+        }
+      }
+
+      clearRoomListeners();
+      state.inRoom = true;
+      state.roomCode = code;
+      state.roomName = data ? data.roomName : "Quick room";
+      state.ownerId = data ? data.ownerId : (user ? user.uid : "me");
+      state.mode = data ? data.mode : "focus";
+      state.status = data ? data.status : "paused";
+      state.round = data ? data.round : 1;
+      state.totalRounds = data ? data.totalRounds : 4;
+      state.focusDurationSec = data ? data.focusDurationSec : 1500;
+      state.breakDurationSec = data ? data.breakDurationSec : 300;
+      state.remainingSec = data ? data.remainingSec : 1500;
+      state.endTime = data ? data.endTime : null;
+      state.label = data ? data.label : "No label";
+      state.members = {};
+      state.messages = {};
+      state.unreadCount = 0;
+
+      setUrlRoomCode(code);
+      $("roomHubModal").classList.add("hidden");
+
+      if (firebaseReady && db && user) {
+        const mRef = ref(db, `rooms/${code}/members/${user.uid}`);
+        await set(mRef, {
+          uid: user.uid,
+          displayName: user.displayName || user.username,
+          avatarPhoto: user.avatarPhoto || "",
+          joinedAt: Date.now()
+        }).catch(() => {});
+        try { onDisconnect(mRef).remove(); } catch {}
+
+        const unsub = onValue(ref(db, `rooms/${code}`), (snap) => {
+          if (!snap.exists() || snap.val().ended) {
+            clearRoomListeners();
+            resetToSolo();
+            showToast("Room ended by host");
+            return;
+          }
+          const d = snap.val();
+          state.roomName = d.roomName || "Quick room";
+          state.ownerId = d.ownerId || state.ownerId;
+          state.mode = d.mode || "focus";
+          state.status = d.status || "paused";
+          state.round = Number(d.round) || 1;
+          state.totalRounds = Number(d.totalRounds) || 4;
+          state.focusDurationSec = Number(d.focusDurationSec) || 1500;
+          state.breakDurationSec = Number(d.breakDurationSec) || 300;
+          state.remainingSec = typeof d.remainingSec === "number" ? d.remainingSec : state.focusDurationSec;
+          state.endTime = d.endTime || null;
+          state.label = d.label || "No label";
+          state.members = d.members || {};
+
+          const prevC = Object.keys(state.messages || {}).length;
+          state.messages = d.messages || {};
+          const nextC = Object.keys(state.messages).length;
+          if (nextC > prevC && !state.chatOpen && prevC > 0) state.unreadCount += (nextC - prevC);
+
+          renderTimer();
+          renderMembers();
+          renderChat();
+        });
+        roomUnsubs.push(unsub);
+      }
+
+      renderTimer();
+      renderMembers();
+      renderChat();
+    }
+
+    function resetToSolo() {
+      state.inRoom = false;
+      state.roomCode = null;
+      state.roomName = "Quick room";
+      state.ownerId = null;
+      state.status = "paused";
+      state.endTime = null;
+      state.mode = "focus";
+      state.round = 1;
+      state.remainingSec = state.focusDurationSec;
+      state.members = {};
+      state.messages = {};
+      state.unreadCount = 0;
+      setUrlRoomCode(null);
+      renderTimer();
+      renderMembers();
+      renderChat();
+    }
+
+    async function leaveRoom() {
+      if (!state.inRoom) { showToast("You are in solo mode"); return; }
+      const code = state.roomCode;
+      clearRoomListeners();
+      if (firebaseReady && db && code && user) {
+        remove(ref(db, `rooms/${code}/members/${user.uid}`)).catch(() => {});
+      }
+      resetToSolo();
+      showToast("Left room");
+    }
+
+    async function endRoomForEveryone() {
+      if (!state.inRoom || !user || state.ownerId !== user.uid) return;
+      const code = state.roomCode;
+      $("confirmEndModal").classList.add("hidden");
+      clearRoomListeners();
+      if (firebaseReady && db && code) {
+        try {
+          await update(ref(db, `rooms/${code}`), { ended: true, endedAt: Date.now() });
+          setTimeout(() => remove(ref(db, `rooms/${code}`)).catch(() => {}), 400);
+        } catch {}
+      }
+      resetToSolo();
+      showToast("Room ended and deleted for everyone");
+    }
+
+    async function sendChatMessage(text) {
+      const clean = String(text || "").trim();
+      if (!clean || !user) return;
+      const msg = {
+        uid: user.uid,
+        displayName: user.displayName || user.username,
+        avatarPhoto: user.avatarPhoto || "",
+        text: clean,
+        ts: Date.now()
+      };
+      if (state.inRoom && firebaseReady && db && state.roomCode) {
+        await push(ref(db, `rooms/${state.roomCode}/messages`), msg).catch(() => showToast("Failed to send"));
+      } else {
+        localChatMessages.push(msg);
+        renderChat();
+      }
+    }
+
+    // ================= LEADERBOARD =================
+    async function loadLeaderboard() {
+      const listEl = $("leaderboardList");
+      listEl.innerHTML = `<div class="text-center text-xs text-zinc-500 py-8">Loading...</div>`;
+      let accounts = [];
+
+      if (firebaseReady && db) {
+        try {
+          const snap = await get(ref(db, "accounts"));
+          if (snap.exists()) accounts = Object.values(snap.val());
+        } catch {
+          listEl.innerHTML = `<div class="text-center text-xs text-red-400 py-8">Unable to load leaderboard. Check Firebase Rules.</div>`;
+          return;
+        }
+      } else {
+        accounts = Object.values(storage.get("focus_room_local_accounts", {}));
+      }
+
+      accounts.sort((a, b) => {
+        if (lbSortMode === "best") return (b.bestSessionSec || 0) - (a.bestSessionSec || 0);
+        return (b.totalFocusSec || 0) - (a.totalFocusSec || 0);
+      });
+
+      if (!accounts.length) {
+        listEl.innerHTML = `<div class="text-center text-xs text-zinc-500 py-8">No users yet.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = accounts.map((acc, i) => {
+        const rank = i + 1;
+        const valSec = lbSortMode === "best" ? (acc.bestSessionSec || 0) : (acc.totalFocusSec || 0);
+        const mins = Math.round(valSec / 60);
+        const isMe = user && acc.uid === user.uid;
+
+        let rowClass = "bg-white/5 border border-white/5";
+        let badge = `<span class="w-7 text-center text-xs font-bold text-zinc-400">#${rank}</span>`;
+        if (rank === 1) {
+          rowClass = "rank-gold";
+          badge = `<span class="w-7 text-center text-base" title="1st Place">🥇</span>`;
+        } else if (rank === 2) {
+          rowClass = "rank-silver";
+          badge = `<span class="w-7 text-center text-base" title="2nd Place">🥈</span>`;
+        } else if (rank === 3) {
+          rowClass = "rank-bronze";
+          badge = `<span class="w-7 text-center text-base" title="3rd Place">🥉</span>`;
+        }
+
+        return `
+          <div class="flex items-center justify-between px-3 py-2.5 rounded-xl ${rowClass}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${badge}
+              <div class="w-8 h-8 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center text-xs font-bold flex-shrink-0 border border-white/10">
+                ${avatarHTML(acc)}
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-white truncate">${escapeHtml(acc.displayName || acc.username)} ${isMe ? "<span class='text-[10px] text-orange-400'>(You)</span>" : ""}</div>
+                <div class="text-[10px] text-zinc-400">${acc.sessionsCompleted || 0} sessions</div>
+              </div>
+            </div>
+            <div class="text-sm font-bold ${rank === 1 ? "text-amber-300" : rank === 2 ? "text-slate-200" : rank === 3 ? "text-amber-500" : "text-zinc-200"} whitespace-nowrap">
+              ${mins} min
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ================= SOUND ENGINE (WEB AUDIO SYNTH) =================
+    let audioCtx = null;
+    let activeFireNoise = null;
+    let activeHissGain = null;
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    }
+
+    function createNoiseBuffer(durationSec = 2) {
+      const rate = audioCtx.sampleRate;
+      const len = Math.floor(rate * durationSec);
+      const buf = audioCtx.createBuffer(1, len, rate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      return buf;
+    }
+
+    // Size-scaled balloon pop (smaller = higher sharp pop, bigger = deeper boom)
+    function playBalloonPopSound(sizeNorm = 0.5) {
+      if (!prefs.sound) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const baseFreq = 260 - sizeNorm * 140; // big=120Hz, small=260Hz
+
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(baseFreq * 2.2, now);
+      osc.frequency.exponentialRampToValueAtTime(45, now + 0.08 + sizeNorm * 0.05);
+      g.gain.setValueAtTime(0.28 + sizeNorm * 0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.09 + sizeNorm * 0.06);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.16);
+
+      const n = audioCtx.createBufferSource();
+      n.buffer = createNoiseBuffer(0.12);
+      const filt = audioCtx.createBiquadFilter();
+      filt.type = "bandpass";
+      filt.frequency.value = 1800 - sizeNorm * 900;
+      const ng = audioCtx.createGain();
+      ng.gain.setValueAtTime(0.35 + sizeNorm * 0.2, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.06 + sizeNorm * 0.04);
+      n.connect(filt); filt.connect(ng); ng.connect(audioCtx.destination);
+      n.start(now);
+    }
+
+    function playBubbleSpawnSound(sizeNorm = 0.5) {
+      if (!prefs.sound) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "sine";
+      const f = 520 - sizeNorm * 220;
+      osc.frequency.setValueAtTime(f * 0.6, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.4, now + 0.09);
+      g.gain.setValueAtTime(0.04, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.11);
+    }
+
+    function playBubblePopSound(sizeNorm = 0.5) {
+      if (!prefs.sound) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "sine";
+      const f = 980 - sizeNorm * 420;
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 2.1, now + 0.045);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.065);
+    }
+
+    function playPartyPopperSound() {
+      if (!prefs.sound) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      [0, 0.14].forEach((offset) => {
+        const n = audioCtx.createBufferSource();
+        n.buffer = createNoiseBuffer(0.35);
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = "bandpass";
+        filt.frequency.setValueAtTime(1400, now + offset);
+        filt.frequency.exponentialRampToValueAtTime(420, now + offset + 0.25);
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.55, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.28);
+        n.connect(filt); filt.connect(g); g.connect(audioCtx.destination);
+        n.start(now + offset);
+      });
+    }
+
+    // Audience applause sound for Roses
+    function playApplauseSound() {
+      if (!prefs.sound) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      for (let i = 0; i < 38; i++) {
+        const t = now + Math.random() * 2.4;
+        const n = audioCtx.createBufferSource();
+        n.buffer = createNoiseBuffer(0.09);
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = "bandpass";
+        filt.frequency.value = 950 + Math.random() * 1400;
+        filt.Q.value = 1.6;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.11 + Math.random() * 0.08, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.07 + Math.random() * 0.04);
+        n.connect(filt); filt.connect(g); g.connect(audioCtx.destination);
+        n.start(t);
+      }
+    }
+
+    // Strong rolling thunder
+    function playThunderSound() {
+      if (!prefs.sound) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      // Sharp crack
+      const crack = audioCtx.createBufferSource();
+      crack.buffer = createNoiseBuffer(0.35);
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 1200;
+      const cg = audioCtx.createGain();
+      cg.gain.setValueAtTime(0.65, now);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      crack.connect(hp); hp.connect(cg); cg.connect(audioCtx.destination);
+      crack.start(now);
+
+      // Rolling deep boom
+      const boom = audioCtx.createBufferSource();
+      boom.buffer = createNoiseBuffer(3.2);
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(220, now);
+      lp.frequency.exponentialRampToValueAtTime(65, now + 2.8);
+      const bg = audioCtx.createGain();
+      bg.gain.setValueAtTime(0.01, now);
+      bg.gain.linearRampToValueAtTime(0.85, now + 0.08);
+      bg.gain.exponentialRampToValueAtTime(0.001, now + 3.0);
+      boom.connect(lp); lp.connect(bg); bg.connect(audioCtx.destination);
+      boom.start(now);
+    }
+
+    function playExplosionSound() {
+      if (!prefs.sound) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const og = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(24, now + 0.9);
+      og.gain.setValueAtTime(0.75, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+      osc.connect(og); og.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 1.05);
+
+      const n = audioCtx.createBufferSource();
+      n.buffer = createNoiseBuffer(2.0);
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(650, now);
+      lp.frequency.exponentialRampToValueAtTime(90, now + 1.8);
+      const ng = audioCtx.createGain();
+      ng.gain.setValueAtTime(0.75, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
+      n.connect(lp); lp.connect(ng); ng.connect(audioCtx.destination);
+      n.start(now);
+    }
+
+    function startFireSound() {
+      if (!prefs.sound) return;
+      stopFireSound();
+      unlockAudio();
+      if (!audioCtx) return;
+      const src = audioCtx.createBufferSource();
+      src.buffer = createNoiseBuffer(2.0);
+      src.loop = true;
+      const filt = audioCtx.createBiquadFilter();
+      filt.type = "bandpass";
+      filt.frequency.value = 320;
+      filt.Q.value = 0.7;
+      const gain = audioCtx.createGain();
+      gain.gain.value = 0.28;
+      src.connect(filt); filt.connect(gain); gain.connect(audioCtx.destination);
+      src.start();
+      activeFireNoise = { src, gain };
+    }
+
+    function stopFireSound() {
+      if (activeFireNoise) {
+        try { activeFireNoise.src.stop(); } catch {}
+        activeFireNoise = null;
+      }
+    }
+
+    function setExtinguisherHiss(on) {
+      if (!prefs.sound) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      if (on) {
+        if (activeHissGain) return;
+        const src = audioCtx.createBufferSource();
+        src.buffer = createNoiseBuffer(1.0);
+        src.loop = true;
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 2600;
+        const g = audioCtx.createGain();
+        g.gain.value = 0.22;
+        src.connect(hp); hp.connect(g); g.connect(audioCtx.destination);
+        src.start();
+        activeHissGain = { src, g };
+      } else if (activeHissGain) {
+        try { activeHissGain.src.stop(); } catch {}
+        activeHissGain = null;
+      }
+    }
+
+    function playNewRecordFanfare() {
+      if (!prefs.sound) return;
+      unlockAudio();
+      // Load hidden YouTube iframe for user's requested audio URL
+      const host = $("ytAudioHost");
+      host.innerHTML = `<iframe width="1" height="1" src="https://www.youtube.com/embed/${NEW_RECORD_YT_ID}?autoplay=1&enablejsapi=1" allow="autoplay" frameborder="0"></iframe>`;
+      // Also play subtle fallback chime only if needed
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = f;
+        g.gain.setValueAtTime(0.001, now + i * 0.11);
+        g.gain.exponentialRampToValueAtTime(0.14, now + i * 0.11 + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.55);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now + i * 0.11); osc.stop(now + i * 0.11 + 0.6);
+      });
+    }
+
+    // ================= 7 FULL-SCREEN INTERACTIVE FX ENGINE =================
+    let fxAnimId = null;
+    let fxType = null;
+    let fxItems = [];
+    let popSparks = [];
+    let fireZones = [];
+    let foamParticles = [];
+    let lastFxIdx = -1;
+    let isDraggingExt = false;
+    let extHasDragged = false;
+    let extPointerX = 0;
+    let extPointerY = 0;
+
+    function stopAllFx() {
+      if (fxAnimId) cancelAnimationFrame(fxAnimId);
+      fxAnimId = null;
+      fxType = null;
+      fxItems = [];
+      popSparks = [];
+      fireZones = [];
+      foamParticles = [];
+      stopFireSound();
+      setExtinguisherHiss(false);
+      $("extinguisherBtn").classList.add("hidden");
+      $("fxCanvas").classList.remove("interactive");
+      const ctx = $("fxCanvas").getContext("2d");
+      ctx.clearRect(0, 0, $("fxCanvas").width, $("fxCanvas").height);
+    }
+
+    function sizeCanvas() {
+      const c = $("fxCanvas");
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      return { c, ctx: c.getContext("2d"), W: c.width, H: c.height };
+    }
+
+    function spawnPopBurst(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+        const spd = 2.5 + Math.random() * 4.5;
+        popSparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, color, r: 2 + Math.random() * 3 });
+      }
+    }
+
+    function triggerEffectByName(name) {
+      stopAllFx();
+      const { c, ctx, W, H } = sizeCanvas();
+      fxType = name;
+      const startTime = performance.now();
+
+      if (name === "balloons") {
+        c.classList.add("interactive");
+        const colors = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#ec4899", "#a855f7", "#06b6d4"];
+        const driftDir = Math.random() < 0.5 ? 1 : -1;
+        for (let i = 0; i < 28; i++) {
+          const r = 20 + Math.random() * 26;
+          fxItems.push({
+            x: 40 + Math.random() * (W - 80),
+            y: H + r + Math.random() * 420,
+            r,
+            sizeNorm: (r - 20) / 26,
+            vy: -(1.4 + Math.random() * 1.9),
+            vx: driftDir * (0.15 + Math.random() * 0.45),
+            sway: Math.random() * Math.PI * 2,
+            color: colors[i % colors.length],
+            popped: false
+          });
+        }
+      } else if (name === "bubbles") {
+        c.classList.add("interactive");
+        for (let i = 0; i < 34; i++) {
+          const r = 14 + Math.random() * 30;
+          const b = {
+            x: 30 + Math.random() * (W - 60),
+            y: H + r + Math.random() * 480,
+            r,
+            sizeNorm: (r - 14) / 30,
+            vy: -(1.2 + Math.random() * 1.8),
+            sway: Math.random() * Math.PI * 2,
+            hue: 170 + Math.random() * 140,
+            popped: false,
+            announced: false
+          };
+          fxItems.push(b);
+        }
+      } else if (name === "poppers" || name === "roses") {
+        if (name === "poppers") playPartyPopperSound();
+        else playApplauseSound();
+        const count = name === "poppers" ? 130 : 75;
+        const colors = ["#ff7a29", "#fbbf24", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"];
+        for (let i = 0; i < count; i++) {
+          const fromLeft = i % 2 === 0;
+          const angle = fromLeft
+            ? (-Math.PI * 0.42 + Math.random() * 0.65)
+            : (-Math.PI * 0.58 - Math.random() * 0.65);
+          const spd = 8 + Math.random() * 12;
+          fxItems.push({
+            x: fromLeft ? -10 : W + 10,
+            y: H * (0.55 + Math.random() * 0.35),
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 2,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.22,
+            size: name === "roses" ? (20 + Math.random() * 14) : (6 + Math.random() * 8),
+            color: colors[i % colors.length]
+          });
+        }
+      } else if (name === "lightning") {
+        playThunderSound();
+        $("stageWrapper").classList.add("shake");
+        setTimeout(() => $("stageWrapper").classList.remove("shake"), 500);
+        const makeBolt = () => {
+          let pts = [];
+          let x = W * (0.18 + Math.random() * 0.64);
+          let y = 0;
+          pts.push({ x, y });
+          while (y < H * 0.92) {
+            x += (Math.random() - 0.5) * 85;
+            y += 28 + Math.random() * 38;
+            pts.push({ x, y });
+          }
+          // Branches
+          const branches = [];
+          for (let i = 2; i < pts.length - 3; i += 3) {
+            if (Math.random() < 0.7) {
+              let bx = pts[i].x, by = pts[i].y;
+              let bpts = [{ x: bx, y: by }];
+              for (let j = 0; j < 4; j++) {
+                bx += (Math.random() - 0.5) * 70;
+                by += 22 + Math.random() * 30;
+                bpts.push({ x: bx, y: by });
+              }
+              branches.push(bpts);
+            }
+          }
+          return { pts, branches, life: 1 };
+        };
+        fxItems.push(makeBolt());
+        const flash = $("lightningFlash");
+        flash.style.opacity = "0.75";
+        setTimeout(() => (flash.style.opacity = "0"), 90);
+        setTimeout(() => {
+          if (fxType !== "lightning") return;
+          fxItems.push(makeBolt());
+          flash.style.opacity = "0.55";
+          setTimeout(() => (flash.style.opacity = "0"), 80);
+        }, 420);
+        setTimeout(() => {
+          if (fxType !== "lightning") return;
+          fxItems.push(makeBolt());
+          playThunderSound();
+        }, 950);
+      } else if (name === "explosion") {
+        playExplosionSound();
+        $("stageWrapper").classList.add("shake");
+        setTimeout(() => $("stageWrapper").classList.remove("shake"), 650);
+        const cx = W / 2, cy = H / 2;
+        fxItems.push({ shock: 10, maxShock: Math.max(W, H) * 0.72, alpha: 1 });
+        for (let i = 0; i < 120; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2 + Math.random() * 14;
+          popSparks.push({
+            x: cx, y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 4 + Math.random() * 16,
+            life: 1,
+            color: i % 3 === 0 ? "#fef08a" : i % 3 === 1 ? "#f97316" : "#dc2626"
+          });
+        }
+      } else if (name === "fire") {
+        startFireSound();
+        const ext = $("extinguisherBtn");
+        ext.style.left = "";
+        ext.style.top = "";
+        ext.style.right = "24px";
+        ext.style.bottom = "24px";
+        ext.classList.remove("hidden");
+        showToast("Drag the fire extinguisher to put out the flames!", 3500);
+        const cols = Math.max(8, Math.floor(W / 65));
+        for (let i = 0; i < cols; i++) {
+          fireZones.push({
+            x: (i + 0.5) * (W / cols),
+            width: W / cols + 16,
+            intensity: 1.0 // 1 = roaring, 0 = extinguished
+          });
+        }
+      }
+
+      const maxDur = name === "fire" ? 60000 : name === "balloons" || name === "bubbles" ? 9500 : 4200;
+
+      function loop(now) {
+        if (!fxType) return;
+        const elapsed = now - startTime;
+        ctx.clearRect(0, 0, W, H);
+
+        if (fxType === "balloons") {
+          fxItems.forEach((b) => {
+            if (b.popped) return;
+            b.y += b.vy;
+            b.sway += 0.025;
+            b.x += b.vx + Math.sin(b.sway) * 0.45;
+            // String
+            ctx.strokeStyle = "rgba(255,255,255,0.45)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(b.x, b.y + b.r * 1.15);
+            ctx.quadraticCurveTo(b.x + Math.sin(b.sway) * 8, b.y + b.r * 1.7, b.x, b.y + b.r * 2.2);
+            ctx.stroke();
+            // Balloon body
+            const g = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.35, b.r * 0.1, b.x, b.y, b.r * 1.2);
+            g.addColorStop(0, "rgba(255,255,255,0.75)");
+            g.addColorStop(0.28, b.color);
+            g.addColorStop(1, b.color);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.ellipse(b.x, b.y, b.r, b.r * 1.18, 0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (fxType === "bubbles") {
+          fxItems.forEach((b) => {
+            if (b.popped) return;
+            b.y += b.vy;
+            b.sway += 0.03;
+            const bx = b.x + Math.sin(b.sway) * 14;
+            b.drawX = bx;
+            if (!b.announced && b.y < H - 10) {
+              b.announced = true;
+              if (Math.random() < 0.25) playBubbleSpawnSound(b.sizeNorm);
+            }
+            const g = ctx.createRadialGradient(bx - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.1, bx, b.y, b.r);
+            g.addColorStop(0, "rgba(255,255,255,0.78)");
+            g.addColorStop(0.65, `hsla(${b.hue}, 90%, 75%, 0.18)`);
+            g.addColorStop(1, `hsla(${b.hue}, 95%, 85%, 0.55)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(bx, b.y, b.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = `hsla(${b.hue}, 100%, 88%, 0.65)`;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          });
+        } else if (fxType === "poppers") {
+          fxItems.forEach((p) => {
+            p.x += p.vx; p.y += p.vy; p.vy += 0.24; p.vx *= 0.99; p.rot += p.vrot;
+            ctx.save();
+            ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size, -p.size * 0.45, p.size * 2, p.size * 0.9);
+            ctx.restore();
+          });
+        } else if (fxType === "roses") {
+          fxItems.forEach((p) => {
+            p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.vx *= 0.99; p.rot += p.vrot;
+            ctx.save();
+            ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.font = `${p.size}px sans-serif`;
+            ctx.fillText("🌹", -p.size / 2, p.size / 2);
+            ctx.restore();
+          });
+        } else if (fxType === "lightning") {
+          fxItems.forEach((bolt) => {
+            bolt.life -= 0.025;
+            if (bolt.life <= 0) return;
+            const drawPath = (pts, width, alpha) => {
+              ctx.beginPath();
+              pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+              ctx.strokeStyle = `rgba(180, 225, 255, ${alpha})`;
+              ctx.lineWidth = width;
+              ctx.shadowColor = "#60a5fa";
+              ctx.shadowBlur = 24;
+              ctx.stroke();
+            };
+            drawPath(bolt.pts, 8 * bolt.life, bolt.life * 0.65);
+            drawPath(bolt.pts, 3 * bolt.life, bolt.life);
+            bolt.branches.forEach((b) => drawPath(b, 2.2 * bolt.life, bolt.life * 0.75));
+            ctx.shadowBlur = 0;
+          });
+        } else if (fxType === "explosion") {
+          fxItems.forEach((ring) => {
+            ring.shock += 28;
+            ring.alpha -= 0.032;
+            if (ring.alpha > 0) {
+              ctx.strokeStyle = `rgba(255, 220, 120, ${ring.alpha})`;
+              ctx.lineWidth = 14 * ring.alpha;
+              ctx.beginPath();
+              ctx.arc(W / 2, H / 2, ring.shock, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          });
+        } else if (fxType === "fire") {
+          let totalIntensity = 0;
+          fireZones.forEach((z) => {
+            totalIntensity += z.intensity;
+            if (z.intensity <= 0.04) return;
+            const flameH = (110 + Math.sin(elapsed * 0.012 + z.x) * 35) * z.intensity;
+            const g = ctx.createRadialGradient(z.x, H, 10, z.x, H - flameH * 0.45, Math.max(20, z.width * 0.95));
+            g.addColorStop(0, `rgba(254, 240, 138, ${0.95 * z.intensity})`);
+            g.addColorStop(0.45, `rgba(249, 115, 22, ${0.85 * z.intensity})`);
+            g.addColorStop(1, "rgba(220, 38, 38, 0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(z.x, H - flameH * 0.25, z.width * 0.95, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Emit white foam when dragging extinguisher
+          if (isDraggingExt) {
+            for (let i = 0; i < 6; i++) {
+              foamParticles.push({
+                x: extPointerX - 18,
+                y: extPointerY + 10,
+                vx: -3 - Math.random() * 6,
+                vy: 1.5 + Math.random() * 5,
+                r: 6 + Math.random() * 12,
+                life: 1
+              });
+            }
+          }
+
+          foamParticles.forEach((f) => {
+            f.x += f.vx; f.y += f.vy; f.r += 0.45; f.life -= 0.032;
+            if (f.life > 0) {
+              ctx.fillStyle = `rgba(255,255,255,${f.life * 0.85})`;
+              ctx.beginPath();
+              ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+              ctx.fill();
+              // Extinguish fire zones touched by foam!
+              fireZones.forEach((z) => {
+                if (Math.abs(f.x - z.x) < z.width * 0.7 && f.y > H - 220) {
+                  z.intensity = Math.max(0, z.intensity - 0.038);
+                }
+              });
+            }
+          });
+          foamParticles = foamParticles.filter((f) => f.life > 0);
+
+          if (totalIntensity <= 0.08) {
+            stopAllFx();
+            showToast("Fire extinguished!");
+            return;
+          }
+        }
+
+        // Draw sparks (shared by pops & explosion)
+        popSparks.forEach((s) => {
+          s.x += s.vx; s.y += s.vy; s.vy += 0.14; s.life -= 0.025;
+          if (s.life > 0) {
+            ctx.globalAlpha = s.life;
+            ctx.fillStyle = s.color;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        ctx.globalAlpha = 1;
+        popSparks = popSparks.filter((s) => s.life > 0);
+
+        if (elapsed < maxDur) fxAnimId = requestAnimationFrame(loop);
+        else stopAllFx();
+      }
+
+      fxAnimId = requestAnimationFrame(loop);
+    }
+
+    function triggerRandomEffect() {
+      const pool = ["balloons", "bubbles", "poppers", "roses", "lightning", "explosion", "fire"];
+      let idx = Math.floor(Math.random() * pool.length);
+      if (idx === lastFxIdx) idx = (idx + 1) % pool.length;
+      lastFxIdx = idx;
+      triggerEffectByName(pool[idx]);
+    }
+
+    function triggerNewRecord(mins) {
+      stopAllFx();
+      $("newRecordSub").textContent = `Longest session: ${mins} min`;
+      $("newRecordOverlay").classList.remove("hidden");
+      playNewRecordFanfare();
+    }
+
+    // Interactive popping for balloons & bubbles
+    $("fxCanvas").addEventListener("pointerdown", (e) => {
+      const px = e.clientX, py = e.clientY;
+      if (fxType === "balloons") {
+        for (let i = fxItems.length - 1; i >= 0; i--) {
+          const b = fxItems[i];
+          if (b.popped) continue;
+          const dist = Math.hypot(px - b.x, py - b.y);
+          if (dist <= b.r * 1.25) {
+            b.popped = true;
+            playBalloonPopSound(b.sizeNorm);
+            spawnPopBurst(b.x, b.y, b.color, 18);
+            break;
+          }
+        }
+      } else if (fxType === "bubbles") {
+        for (let i = fxItems.length - 1; i >= 0; i--) {
+          const b = fxItems[i];
+          if (b.popped) continue;
+          const bx = b.drawX || b.x;
+          if (Math.hypot(px - bx, py - b.y) <= b.r * 1.35) {
+            b.popped = true;
+            playBubblePopSound(b.sizeNorm);
+            spawnPopBurst(bx, b.y, `hsl(${b.hue},95%,85%)`, 12);
+            break;
+          }
+        }
+      }
+    });
+
+    // Draggable Fire Extinguisher pointer logic
+    const extBtn = $("extinguisherBtn");
+    extBtn.addEventListener("pointerdown", (e) => {
+      isDraggingExt = true;
+      extHasDragged = false;
+      extPointerX = e.clientX;
+      extPointerY = e.clientY;
+      extBtn.setPointerCapture(e.pointerId);
+      extBtn.classList.add("dragging");
+    });
+
+    extBtn.addEventListener("pointermove", (e) => {
+      if (!isDraggingExt) return;
+      if (Math.hypot(e.clientX - extPointerX, e.clientY - extPointerY) > 6) {
+        extHasDragged = true;
+        setExtinguisherHiss(true);
+      }
+      extPointerX = e.clientX;
+      extPointerY = e.clientY;
+      extBtn.style.right = "auto";
+      extBtn.style.bottom = "auto";
+      extBtn.style.left = `${e.clientX - 36}px`;
+      extBtn.style.top = `${e.clientY - 36}px`;
+    });
+
+    extBtn.addEventListener("pointerup", () => {
+      if (!isDraggingExt) return;
+      isDraggingExt = false;
+      setExtinguisherHiss(false);
+      extBtn.classList.remove("dragging");
+      // Return smoothly to resting upright position
+      extBtn.style.left = "";
+      extBtn.style.top = "";
+      extBtn.style.right = "24px";
+      extBtn.style.bottom = "24px";
+      if (!extHasDragged) {
+        showToast("Drag the extinguisher to spray and extinguish the fire!");
+      }
+    });
+
+    // ================= BIND ALL EVENTS =================
+    function bindEvents() {
+      // Auth
+      $("authTabLogin").addEventListener("click", () => setAuthTab("login"));
+      $("authTabSignup").addEventListener("click", () => setAuthTab("signup"));
+      $("authForm").addEventListener("submit", handleAuthSubmit);
+
+      // Top bar
+      $("openAccountBtn").addEventListener("click", () => {
+        $("settingsModal").classList.remove("hidden");
+        switchSettingsTab("account");
+      });
+      $("openLeaderboardBtn").addEventListener("click", () => {
+        $("leaderboardModal").classList.remove("hidden");
+        loadLeaderboard();
+      });
+      $("closeLeaderboardBtn").addEventListener("click", () => $("leaderboardModal").classList.add("hidden"));
+      $("lbSortTotal").addEventListener("click", () => {
+        lbSortMode = "total";
+        $("lbSortTotal").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white";
+        $("lbSortBest").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white";
+        loadLeaderboard();
+      });
+      $("lbSortBest").addEventListener("click", () => {
+        lbSortMode = "best";
+        $("lbSortBest").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white";
+        $("lbSortTotal").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white";
+        loadLeaderboard();
+      });
+
+      $("soundToggleBtn").addEventListener("click", () => {
+        prefs.sound = !prefs.sound;
+        storage.set("focus_room_prefs_v2", prefs);
+        $("settingSound").checked = prefs.sound;
+        $("soundToggleBtn").innerHTML = `<i data-lucide="${prefs.sound ? "volume-2" : "volume-x"}" class="w-3.5 h-3.5"></i>`;
+        refreshIcons();
+      });
+
+      // Timer main buttons
+      $("startPauseBtn").addEventListener("click", toggleStartPause);
+      $("resetBtn").addEventListener("click", resetTimer);
+      $("skipBtn").addEventListener("click", () => {
+        advancePhase(false);
+        showToast(state.mode === "break" ? "Break time" : `Session ${state.round}`);
+      });
+      $("modeBadgeBtn").addEventListener("click", () => advancePhase(false));
+
+      $("roomCodeBadge").addEventListener("click", () => {
+        if (state.inRoom && state.roomCode) copyText(state.roomCode, `Copied code: ${state.roomCode}`);
+        else $("roomHubModal").classList.remove("hidden");
+      });
+
+      // Label dropdown
+      $("labelBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        $("labelMenu").classList.toggle("hidden");
+      });
+      document.addEventListener("click", (e) => {
+        const menu = $("labelMenu");
+        if (!menu.classList.contains("hidden") && !menu.contains(e.target) && e.target !== $("labelBtn")) menu.classList.add("hidden");
+      });
+      document.querySelectorAll(".label-option").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.label = b.getAttribute("data-label");
+          $("labelMenu").classList.add("hidden");
+          patchRoom({ label: state.label });
+          renderTimer();
+        });
+      });
+      $("saveCustomLabelBtn").addEventListener("click", () => {
+        const v = $("customLabelInput").value.trim();
+        if (!v) return;
+        state.label = v;
+        $("customLabelInput").value = "";
+        $("labelMenu").classList.add("hidden");
+        patchRoom({ label: v });
+        renderTimer();
+      });
+
+      // Members expand & invite
+      $("membersToggleBtn").addEventListener("click", () => {
+        state.membersExpanded = !state.membersExpanded;
+        $("membersExpandedList").classList.toggle("hidden", !state.membersExpanded);
+        $("membersChevron").setAttribute("data-lucide", state.membersExpanded ? "chevron-up" : "chevron-down");
+        refreshIcons();
+      });
+      $("inviteBtn").addEventListener("click", () => {
+        if (state.inRoom && state.roomCode) openInviteModal();
+        else $("roomHubModal").classList.remove("hidden");
+      });
+
+      // Bottom dock
+      $("chatBtn").addEventListener("click", () => {
+        state.chatOpen = true;
+        state.unreadCount = 0;
+        $("chatDrawer").classList.remove("hidden");
+        renderTimer();
+        renderChat();
+      });
+      $("closeChatBtn").addEventListener("click", () => {
+        state.chatOpen = false;
+        $("chatDrawer").classList.add("hidden");
+      });
+      $("leaveRoomBtn").addEventListener("click", leaveRoom);
+      $("endRoomBtn").addEventListener("click", () => {
+        if (!state.inRoom) { showToast("You are in solo mode"); return; }
+        if (!user || state.ownerId !== user.uid) { showToast("Only the room host can end for everyone"); return; }
+        $("confirmEndModal").classList.remove("hidden");
+      });
+      $("cancelEndBtn").addEventListener("click", () => $("confirmEndModal").classList.add("hidden"));
+      $("confirmEndBtn").addEventListener("click", endRoomForEveryone);
+
+      // Chat form
+      $("chatForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = $("chatInput");
+        if (!inp.value.trim()) return;
+        sendChatMessage(inp.value);
+        inp.value = "";
+      });
+
+      // Room hub
+      $("openRoomHubBtn").addEventListener("click", () => $("roomHubModal").classList.remove("hidden"));
+      $("closeRoomHubBtn").addEventListener("click", () => $("roomHubModal").classList.add("hidden"));
+      $("createRoomBtn").addEventListener("click", createRoom);
+      $("joinRoomBtn").addEventListener("click", () => joinRoomByCode($("joinCodeInput").value));
+
+      // Invite modal
+      $("closeInviteBtn").addEventListener("click", () => $("inviteModal").classList.add("hidden"));
+      $("copyInviteCodeBtn").addEventListener("click", () => copyText(state.roomCode, `Copied: ${state.roomCode}`));
+      $("copyInviteUrlBtn").addEventListener("click", () => copyText(`${BASE_SITE_URL}?${state.roomCode}`, "Invite link copied!"));
+
+      // Settings modal & tabs
+      $("settingsBtn").addEventListener("click", () => {
+        $("settingFocusInput").value = Math.round(state.focusDurationSec / 60);
+        $("settingBreakInput").value = Math.round(state.breakDurationSec / 60);
+        $("settingRoundsInput").value = state.totalRounds;
+        $("settingRoomNameInput").value = state.roomName;
+        $("settingAutoNext").checked = !!prefs.autoNext;
+        $("settingSound").checked = !!prefs.sound;
+        $("bgUrlInput").value = bgPrefs.url && bgPrefs.url.startsWith("http") ? bgPrefs.url : "";
+        $("settingsModal").classList.remove("hidden");
+      });
+      $("closeSettingsBtn").addEventListener("click", () => $("settingsModal").classList.add("hidden"));
+      document.querySelectorAll(".settings-tab").forEach((t) => {
+        t.addEventListener("click", () => switchSettingsTab(t.getAttribute("data-tab")));
+      });
+
+      $("saveTimerSettingsBtn").addEventListener("click", () => {
+        const fm = Math.max(1, Math.min(180, Number($("settingFocusInput").value) || 25));
+        const bm = Math.max(1, Math.min(60, Number($("settingBreakInput").value) || 5));
+        const r = Math.max(1, Math.min(12, Number($("settingRoundsInput").value) || 4));
+        const rn = $("settingRoomNameInput").value.trim() || state.roomName;
+        prefs.autoNext = $("settingAutoNext").checked;
+        prefs.sound = $("settingSound").checked;
+        storage.set("focus_room_prefs_v2", prefs);
+
+        state.focusDurationSec = fm * 60;
+        state.breakDurationSec = bm * 60;
+        state.totalRounds = r;
+        if (state.inRoom) state.roomName = rn;
+        if (state.status === "paused") state.remainingSec = getCurrentDurationSec();
+        patchRoom({
+          roomName: state.roomName, focusDurationSec: state.focusDurationSec,
+          breakDurationSec: state.breakDurationSec, totalRounds: state.totalRounds,
+          ...(state.status === "paused" ? { remainingSec: state.remainingSec } : {})
+        });
+        $("settingsModal").classList.add("hidden");
+        renderTimer();
+        showToast("Timer settings saved");
+      });
+
+      // Account tab: click profile photo to upload!
+      $("accountAvatarUploadBtn").addEventListener("click", () => $("avatarFileInput").click());
+      $("avatarFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !user) return;
+        try {
+          const dataUrl = await compressImage(file);
+          user.avatarPhoto = dataUrl;
+          renderProfileUI();
+          showToast("Photo ready — click Save Account Changes");
+        } catch {
+          showToast("Failed to process image");
+        }
+      });
+      $("removePhotoBtn").addEventListener("click", () => {
+        if (!user) return;
+        user.avatarPhoto = "";
+        renderProfileUI();
+      });
+      $("saveAccountBtn").addEventListener("click", async () => {
+        if (!user) return;
+        const dn = $("accountDisplayNameInput").value.trim() || user.username;
+        user.displayName = dn;
+        storage.set("focus_room_auth_session", user);
+        if (firebaseReady && db) {
+          await update(ref(db, `accounts/${user.uid}`), {
+            displayName: user.displayName,
+            avatarPhoto: user.avatarPhoto || ""
+          }).catch(() => {});
+        }
+        if (state.inRoom && firebaseReady && db && state.roomCode) {
+          await update(ref(db, `rooms/${state.roomCode}/members/${user.uid}`), {
+            displayName: user.displayName,
+            avatarPhoto: user.avatarPhoto || ""
+          }).catch(() => {});
+        }
+        renderProfileUI();
+        $("settingsModal").classList.add("hidden");
+        showToast("Account updated");
+      });
+      $("signOutBtn").addEventListener("click", () => {
+        leaveRoom();
+        storage.remove("focus_room_auth_session");
+        user = null;
+        $("settingsModal").classList.add("hidden");
+        showAuthScreen(true);
+      });
+
+      // Background tab
+      $("bgFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (file.type.startsWith("video/")) {
+          bgPrefs.type = "video";
+          bgPrefs.url = URL.createObjectURL(file);
+          applyBackground();
+          showToast("Video background applied");
+        } else {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            bgPrefs.type = "image";
+            bgPrefs.url = ev.target.result;
+            storage.set("focus_room_bg_v2", bgPrefs);
+            applyBackground();
+            showToast("Image background applied");
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+      $("applyBgUrlBtn").addEventListener("click", () => {
+        const url = $("bgUrlInput").value.trim();
+        if (!url) return;
+        const isVid = /\.(mp4|webm|ogg)(\?|$)/i.test(url);
+        bgPrefs.type = isVid ? "video" : "image";
+        bgPrefs.url = url;
+        storage.set("focus_room_bg_v2", bgPrefs);
+        applyBackground();
+        showToast("Background URL applied");
+      });
+      $("bgDimRange").addEventListener("input", (e) => {
+        bgPrefs.dim = Number(e.target.value);
+        storage.set("focus_room_bg_v2", bgPrefs);
+        applyBackground();
+      });
+      $("resetBgBtn").addEventListener("click", () => {
+        bgPrefs = { type: "none", url: "", dim: 52 };
+        storage.set("focus_room_bg_v2", bgPrefs);
+        $("bgUrlInput").value = "";
+        applyBackground();
+        showToast("Background reset");
+      });
+
+      // New record dismiss
+      $("newRecordOverlay").addEventListener("click", () => {
+        $("newRecordOverlay").classList.add("hidden");
+        $("ytAudioHost").innerHTML = "";
+      });
+
+      // FX preview buttons
+      document.querySelectorAll(".fx-test-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const fx = b.getAttribute("data-fx");
+          if (fx === "record") triggerNewRecord(Math.max(25, Math.round((user ? user.bestSessionSec : 1500) / 60)));
+          else triggerEffectByName(fx);
+        });
+      });
+
+      window.addEventListener("resize", sizeCanvas);
+    }
+
+    function switchSettingsTab(tab) {
+      document.querySelectorAll(".settings-tab").forEach((b) => {
+        const active = b.getAttribute("data-tab") === tab;
+        b.className = "settings-tab flex-1 py-1.5 text-xs font-semibold rounded-lg " +
+          (active ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-white");
+      });
+      $("tabTimer").classList.toggle("hidden", tab !== "timer");
+      $("tabAccount").classList.toggle("hidden", tab !== "account");
+      $("tabBackground").classList.toggle("hidden", tab !== "background");
+    }
+
+    function openInviteModal() {
+      $("inviteCodeBig").textContent = state.roomCode;
+      $("inviteUrlText").textContent = `${BASE_SITE_URL}?${state.roomCode}`;
+      $("inviteModal").classList.remove("hidden");
+    }
+
+    // ================= BOOT =================
+    function boot() {
+      initFirebase();
+      bindEvents();
+      applyBackground();
+      sizeCanvas();
+      startTickLoop();
+      renderTimer();
+      renderMembers();
+      renderChat();
+
+      if (user && user.uid) {
+        showAuthScreen(false);
+        renderProfileUI();
+        refreshUserStatsFromDB();
+        const code = parseRoomCodeFromUrl();
+        if (code) joinRoomByCode(code);
+      } else {
+        showAuthScreen(true);
+      }
+      refreshIcons();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
