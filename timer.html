@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
@@ -565,20 +566,30 @@
         <button id="authTabSignup" type="button" class="flex-1 py-2 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white transition">Create Account</button>
       </div>
 
-      <form id="authForm" class="space-y-4">
+      <form id="authForm" class="space-y-4" novalidate>
         <div>
           <label class="block text-xs font-medium text-zinc-400 mb-1.5">Username</label>
-          <input id="authUsername" type="text" autocomplete="username" minlength="3" maxlength="24" placeholder="Enter your username" required />
+          <input id="authUsername" type="text" autocomplete="username" placeholder="Enter any username" />
         </div>
         <div>
           <label class="block text-xs font-medium text-zinc-400 mb-1.5">Password</label>
-          <input id="authPassword" type="password" autocomplete="current-password" minlength="4" maxlength="64" placeholder="Enter your password" required />
+          <input id="authPassword" type="password" autocomplete="current-password" placeholder="Enter any password" />
         </div>
 
         <p id="authError" class="text-xs text-red-400 hidden"></p>
 
         <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold text-sm transition">
           Sign In
+        </button>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-white/10"></div>
+          <span class="px-3 text-[11px] text-zinc-500">or</span>
+          <div class="flex-grow border-t border-white/10"></div>
+        </div>
+
+        <button id="guestLoginBtn" type="button" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-200 font-semibold text-sm transition">
+          Continue as Guest
         </button>
       </form>
       <p class="text-[11px] text-zinc-500 text-center mt-5">Your session stays signed in automatically on this device.</p>
@@ -1083,7 +1094,12 @@
     }
 
     function normalizeUsernameKey(username) {
-      return String(username || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+      const clean = String(username || "").trim().toLowerCase();
+      // Encode safely so Firebase keys never contain . # $ [ ] / and preserve uniqueness for Arabic/symbols
+      return "u_" + Array.from(clean).map((ch) => {
+        if (/[a-z0-9_-]/.test(ch)) return ch;
+        return "x" + ch.codePointAt(0).toString(16);
+      }).join("");
     }
 
     function showToast(msg, duration = 3000) {
@@ -1216,14 +1232,15 @@
       const errEl = $("authError");
       errEl.classList.add("hidden");
 
-      if (username.length < 3 || password.length < 4) {
-        errEl.textContent = "Username min 3 chars, password min 4 chars.";
+      if (!username) {
+        errEl.textContent = "Please enter a username.";
         errEl.classList.remove("hidden");
         return;
       }
 
       const key = normalizeUsernameKey(username);
       const passHash = await sha256(password + "::focusroom");
+      let usedLocalFallback = false;
 
       if (firebaseReady && db) {
         try {
@@ -1266,17 +1283,18 @@
             delete user.passwordHash;
           }
         } catch (err) {
-          console.error("Auth error:", err);
-          errEl.textContent = "Database permission denied. Update Firebase RTDB Rules.";
-          errEl.classList.remove("hidden");
-          return;
+          console.warn("Firebase auth permission fallback:", err);
+          usedLocalFallback = true;
         }
       } else {
-        // Local fallback when Firebase unreachable
+        usedLocalFallback = true;
+      }
+
+      if (usedLocalFallback) {
         const localAccounts = storage.get("focus_room_local_accounts", {});
         if (authMode === "signup") {
           if (localAccounts[key]) {
-            errEl.textContent = "Username already exists.";
+            errEl.textContent = "Username already exists locally.";
             errEl.classList.remove("hidden");
             return;
           }
@@ -1287,19 +1305,42 @@
           storage.set("focus_room_local_accounts", localAccounts);
         } else {
           if (!localAccounts[key] || localAccounts[key].passwordHash !== passHash) {
-            errEl.textContent = "Invalid username or password.";
+            errEl.textContent = "Account not found locally. Create it or update Firebase Rules.";
             errEl.classList.remove("hidden");
             return;
           }
         }
         user = { ...localAccounts[key] };
         delete user.passwordHash;
+        showToast("Signed in locally — publish Firebase RTDB Rules for cloud sync", 4200);
       }
 
       storage.set("focus_room_auth_session", user);
       renderProfileUI();
       showAuthScreen(false);
-      showToast(`Welcome, ${user.displayName || user.username}!`);
+      if (!usedLocalFallback) showToast(`Welcome, ${user.displayName || user.username}!`);
+
+      const urlCode = parseRoomCodeFromUrl();
+      if (urlCode && !state.inRoom) joinRoomByCode(urlCode);
+    }
+
+    function handleGuestLogin() {
+      const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+      user = {
+        uid: "guest_" + rand.toLowerCase(),
+        username: `Guest_${rand}`,
+        displayName: "Guest",
+        isGuest: true,
+        avatarPhoto: "",
+        totalFocusSec: 0,
+        bestSessionSec: 0,
+        sessionsCompleted: 0,
+        createdAt: Date.now()
+      };
+      storage.set("focus_room_auth_session", user);
+      renderProfileUI();
+      showAuthScreen(false);
+      showToast("Entered as Guest");
 
       const urlCode = parseRoomCodeFromUrl();
       if (urlCode && !state.inRoom) joinRoomByCode(urlCode);
@@ -2621,6 +2662,7 @@
       $("authTabLogin").addEventListener("click", () => setAuthTab("login"));
       $("authTabSignup").addEventListener("click", () => setAuthTab("signup"));
       $("authForm").addEventListener("submit", handleAuthSubmit);
+      $("guestLoginBtn").addEventListener("click", handleGuestLogin);
 
       // Top bar
       $("openAccountBtn").addEventListener("click", () => {
