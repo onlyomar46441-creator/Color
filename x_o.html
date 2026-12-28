@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NEON XO</title>
+<link rel="icon" href="data:,">
 <style>
 :root{--x:#00f5ff;--o:#ff00e5;--bg:#12002e}
 *{box-sizing:border-box}
@@ -52,6 +53,22 @@ input[type=text]{padding:13px;font-size:18px;text-align:center;border-radius:12p
 .switch:after{content:"";position:absolute;top:4px;right:4px;width:26px;height:26px;background:#fff;border-radius:50%;transition:.3s}
 .rgbRow input:checked+.switch{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0cf,#a0f)}
 .rgbRow input:checked+.switch:after{transform:translateX(-30px)}
+.resetPrompt{display:none;background:rgba(0,0,0,.65);border:2px solid #ffea00;border-radius:16px;padding:14px;margin:12px 0;font-size:17px;font-weight:bold;color:#ffea00;box-shadow:0 0 18px rgba(255,234,0,.35)}
+.resetPrompt .rpBtns{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.resetPrompt button{margin:0;padding:10px 24px;font-size:17px}
+.rpYes{background:linear-gradient(90deg,#00c853,#64ff00);color:#001a00;border-color:#64ff00;box-shadow:0 0 14px #64ff00}
+.rpNo{background:rgba(0,0,20,.85);color:#ff5c8a;border-color:#ff5c8a;box-shadow:0 0 14px #ff5c8a}
+.chatBox{display:none;margin-top:18px;background:rgba(10,0,35,.8);border:1px solid var(--x);border-radius:16px;padding:10px;box-shadow:0 0 14px rgba(0,245,255,.25)}
+.chatToggle{width:100%;margin:0;font-size:17px;border-radius:12px;display:flex;justify-content:center;gap:8px;align-items:center}
+.chatBody{display:none;margin-top:10px}
+.chatList{max-height:170px;overflow-y:auto;text-align:right;padding:8px;background:rgba(0,0,0,.5);border-radius:12px;font-size:15px;line-height:1.55}
+.chatMsg{margin:6px 0;word-break:break-word}
+.chatMsg b{font-size:13px;letter-spacing:1px}
+.chatMsg.x b{color:var(--x)} .chatMsg.x span{color:#c8faff}
+.chatMsg.o b{color:var(--o)} .chatMsg.o span{color:#ffd9f8}
+.chatRow{display:flex;gap:8px;margin-top:8px}
+.chatRow input{flex:1;width:auto;min-width:0;font-size:16px;padding:11px}
+.chatSend{margin:0;padding:11px 18px;font-size:16px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -109,15 +126,24 @@ input[type=text]{padding:13px;font-size:18px;text-align:center;border-radius:12p
     <button onclick="joinRoom()">🚪 ادخل غرفة</button>
     <div id="onlineStatus" style="margin-top:12px"></div>
   </div>
+  <div id="chatSlotLobby"></div>
   <br><button class="back" onclick="show('home')">⬅️ رجوع</button>
 </div>
 
 <div id="game" class="screen">
   <div class="logo" style="font-size:42px">NEON XO</div>
   <div id="status">دور X</div>
+  <div id="resetPrompt" class="resetPrompt">
+    <div>🔁 صاحبك عايز يبدأ من جديد</div>
+    <div class="rpBtns">
+      <button class="rpYes" onclick="answerReset(true)">قبول</button>
+      <button class="rpNo" onclick="answerReset(false)">رفض</button>
+    </div>
+  </div>
   <div class="board" id="board"></div>
-  <br><button onclick="resetGame()">🔄 العب من جديد</button>
+  <br><button id="btnReset" onclick="resetGame()">🔄 العب من جديد</button>
   <button class="back" onclick="show('home')">🏠 الرئيسية</button>
+  <div id="chatSlotGame"></div>
 </div>
 
 <div id="achievements" class="screen">
@@ -143,6 +169,17 @@ input[type=text]{padding:13px;font-size:18px;text-align:center;border-radius:12p
   </div>
 </div>
 
+<div id="chatBox" class="chatBox">
+  <button id="chatToggle" class="chatToggle" onclick="toggleChat()">💬 الشات <span id="chatBadge"></span></button>
+  <div id="chatBody" class="chatBody">
+    <div id="chatList" class="chatList"></div>
+    <div class="chatRow">
+      <input id="chatInput" type="text" maxlength="200" placeholder="اكتب رسالة…" onkeydown="if(event.key==='Enter'){event.preventDefault();sendChat();}">
+      <button class="chatSend" onclick="sendChat()">إرسال</button>
+    </div>
+  </div>
+</div>
+
 <div class="nav">
   <div id="navHome" class="on" onclick="show('home')"><span>🏠</span>الرئيسية</div>
   <div id="navAch" onclick="show('achievements')"><span>🏆</span>الإنجازات</div>
@@ -151,7 +188,7 @@ input[type=text]{padding:13px;font-size:18px;text-align:center;border-radius:12p
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getDatabase, ref, set, get, update, onValue }
+import { getDatabase, ref, set, get, update, onValue, push, onDisconnect }
   from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -174,6 +211,7 @@ const BASE_URL = /^https?:/i.test(location.protocol) ? location.href.split("?")[
 let board=Array(9).fill(""),current="X",starter="X",over=false;
 let mode="friend",player="X",cpuPlayer="O",level="easy";
 let mySymbol="X",myCode="",inviteURL="",roomRef=null,unsub=null,onlineReady=false;
+let isHost=false,lastRoom=null,chatKeys=[],heldStatus="",heldUntil=0;
 window.myCode="";window.inviteURL="";
 const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const boardDiv=document.getElementById("board"),statusDiv=document.getElementById("status");
@@ -214,21 +252,31 @@ window.resetStats=()=>{stats={games:0,wins:0,losses:0,draws:0,hardDraws:0};saveS
   saveStats();
 })();
 
+function placeChat(){
+  const box=document.getElementById("chatBox");
+  const cur=document.querySelector(".screen.show");
+  const curId=cur?cur.id:"";
+  const slot=curId=="game"?document.getElementById("chatSlotGame"):(curId=="onlineSetup"?document.getElementById("chatSlotLobby"):null);
+  if(mode!="online"||!roomRef||!slot){box.style.display="none";return;}
+  box.style.display="block";
+  if(box.parentElement!==slot)slot.appendChild(box);
+}
 window.show=id=>{
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("show"));
   document.getElementById(id).classList.add("show");
   navHome.classList.toggle("on",id=="home");
   navAch.classList.toggle("on",id=="achievements");
   navSet.classList.toggle("on",id=="settings");
+  placeChat();
   if(id=="achievements")saveStats();
 };
-window.goOffline=()=>{mode="friend";show("offlineSetup");};
+window.goOffline=()=>{mode="friend";show("offlineSetup");syncChatVisibility();};
 window.setMode=m=>{mode=m;btnFriend.classList.toggle("active",m=="friend");btnCpu.classList.toggle("active",m=="cpu");levels.style.display=m=="cpu"?"block":"none";};
 window.setPlayer=p=>{player=p;cpuPlayer=p=="X"?"O":"X";btnX.classList.toggle("active",p=="X");btnO.classList.toggle("active",p=="O");};
 window.setStarter=s=>{starter=s;startX.classList.toggle("active",s=="X");startO.classList.toggle("active",s=="O");};
 window.setLevel=l=>{level=l;lvlEasy.classList.toggle("active",l=="easy");lvlMed.classList.toggle("active",l=="medium");lvlHard.classList.toggle("active",l=="hard");};
 window.setOnlineSymbol=s=>{mySymbol=s;onX.classList.toggle("active",s=="X");onO.classList.toggle("active",s=="O");};
-window.startGame=()=>{show("game");resetGame();};
+window.startGame=()=>{show("game");resetGame();syncChatVisibility();};
 
 window.copyText=async(text,el)=>{
   if(!text)return;
@@ -243,22 +291,134 @@ window.copyText=async(text,el)=>{
 };
 
 /* ===== ONLINE على Firebase ===== */
+function otherOut(d){ if(!d)return false; return (isHost?d.guestOnline:d.hostOnline)===false; }
+function holdStatus(msg,ms){ heldStatus=msg; heldUntil=Date.now()+ms; statusDiv.textContent=msg; }
+function showResetPrompt(v){ document.getElementById("resetPrompt").style.display=v?"block":"none"; }
+function setResetBtn(waiting){ document.getElementById("btnReset").textContent=waiting?"✖️ إلغاء طلب إعادة اللعب":"🔄 العب من جديد"; }
+function syncChatVisibility(){ placeChat(); }
+
+/* لوحة الشات */
+window.toggleChat=()=>{
+  const b=document.getElementById("chatBody");
+  const open=b.style.display!="block";
+  b.style.display=open?"block":"none";
+  if(open){
+    const l=document.getElementById("chatList");l.scrollTop=l.scrollHeight;
+    const i=document.getElementById("chatInput");try{i.focus();}catch(e){}
+    document.getElementById("chatBadge").textContent="";
+  }
+};
+function renderChat(chat){
+  const list=document.getElementById("chatList");
+  const obj=chat||{};
+  const keys=Object.keys(obj).sort();
+  const before=chatKeys.length;
+  list.innerHTML="";
+  keys.forEach(k=>{
+    const m=obj[k];
+    if(!m||typeof m.text!=="string")return;
+    const row=document.createElement("div");
+    row.className="chatMsg "+(m.sym=="X"?"x":"o");
+    const who=document.createElement("b");who.textContent=(m.sym||"?");
+    const sp=document.createElement("span");sp.textContent=" "+m.text;
+    row.appendChild(who);row.appendChild(sp);
+    list.appendChild(row);
+  });
+  chatKeys=keys;
+  list.scrollTop=list.scrollHeight;
+  if(keys.length>before&&document.getElementById("chatBody").style.display!="block"){
+    document.getElementById("chatBadge").textContent="● جديد";
+  }
+  /* الغرفة متكبرش: خلي آخر 30 رسالة بس */
+  if(keys.length>30&&myCode){
+    const rm={};
+    keys.slice(0,keys.length-30).forEach(k=>{rm[k]=null;});
+    update(ref(db,"rooms/"+myCode+"/chat"),rm).catch(()=>{});
+  }
+}
+window.sendChat=async()=>{
+  if(!(mode=="online"&&roomRef&&myCode))return;
+  const el=document.getElementById("chatInput");
+  const text=(el.value||"").trim().slice(0,200);
+  if(!text)return;
+  el.value="";
+  try{
+    const cr=push(ref(db,"rooms/"+myCode+"/chat"));
+    await set(cr,{sym:mySymbol,t:Date.now(),text:text});
+  }catch(e){}
+};
+
+/* طلب إعادة اللعب: لازم موافقة الطرف التاني */
+function handleResetReq(d){
+  const req=d.resetReq, out=otherOut(d);
+  if(!req||!req.by){ showResetPrompt(false); setResetBtn(false); return; }
+  if(req.by==mySymbol){
+    if(req.rejectedBy&&req.rejectedBy!=mySymbol){
+      showResetPrompt(false);setResetBtn(false);
+      holdStatus("❌ صاحبك رفض إعادة اللعب",5000);
+      update(roomRef,{resetReq:null});
+      return;
+    }
+    if(out){
+      showResetPrompt(false);setResetBtn(false);
+      holdStatus("❌ صاحبك خرج، اتلغى طلب إعادة اللعب",5000);
+      update(roomRef,{resetReq:null});
+      return;
+    }
+    showResetPrompt(false);setResetBtn(true);
+    return;
+  }
+  setResetBtn(false);
+  if(req.rejectedBy||out){ showResetPrompt(false); return; }
+  showResetPrompt(true);
+}
+window.answerReset=async(accept)=>{
+  if(!(mode=="online"&&roomRef&&lastRoom&&lastRoom.resetReq))return;
+  const req=lastRoom.resetReq;
+  if(!req.by||req.by==mySymbol)return;
+  showResetPrompt(false);
+  if(accept){
+    await update(roomRef,{board:".........",current:"X",over:false,winner:"",resetReq:null});
+  }else{
+    await update(roomRef,{resetReq:{by:req.by,rejectedBy:mySymbol,at:Date.now()}});
+  }
+};
+
 function listenRoom(){
   if(unsub)unsub();
   unsub=onValue(roomRef,snap=>{
     if(!snap.exists())return;
     const d=snap.val();
-    board=d.board.split("").map(c=>c=="."?"":c);
-    current=d.current;over=d.over;
+    lastRoom=d;
+    board=(d.board||".........").split("").map(c=>c=="."?"":c);
+    current=d.current||"X";over=!!d.over;
     cells.forEach((c,i)=>{c.textContent=board[i];c.className="cell"+(board[i]?" "+board[i].toLowerCase():"");});
     if(d.guestJoined&&!onlineReady){
       onlineReady=true;show("game");
+    }
+    syncChatVisibility();
+    renderChat(d.chat);
+    handleResetReq(d);
+    if(!d.winner&&Date.now()<heldUntil){statusDiv.textContent=heldStatus;return;}
+    if(d.resetReq&&d.resetReq.by==mySymbol&&!d.resetReq.rejectedBy&&!otherOut(d)){
+      statusDiv.textContent="⏳ مستني موافقة صاحبك على إعادة اللعب";return;
+    }
+    if(d.resetReq&&d.resetReq.by&&d.resetReq.by!=mySymbol&&!d.resetReq.rejectedBy&&!otherOut(d)){
+      statusDiv.textContent="🔁 صاحبك طلب إعادة اللعب — اقبل أو ارفض";return;
     }
     if(d.winner){
       statusDiv.textContent=d.winner=="draw"?"🤝 تعادل!":(d.winner==mySymbol?"🎉 انت كسبت!":"😢 صاحبك كسب!");
     }else if(!d.guestJoined){
       statusDiv.textContent="⏳ مستني صاحبك يدخل...";
+    }else if(!over&&otherOut(d)){
+      statusDiv.textContent="❌ صاحبك خرج من الغرفة";
     }else updateStatus();
+  });
+}
+function watchPresence(){
+  const myPresence=ref(db,"rooms/"+myCode+"/"+(isHost?"hostOnline":"guestOnline"));
+  onValue(ref(db,".info/connected"),s=>{
+    if(s.val()===true){onDisconnect(myPresence).set(false);}
   });
 }
 window.createRoom=async()=>{
@@ -271,14 +431,16 @@ window.createRoom=async()=>{
     roomRef=ref(db,"rooms/"+myCode);
     await set(roomRef,{
       board:".........",current:"X",over:false,winner:"",
-      hostSymbol:mySymbol,hostId:deviceId,guestJoined:false,
+      hostSymbol:mySymbol,hostId:deviceId,guestJoined:false,hostOnline:true,
       createdAt:Date.now()
     });
+    isHost=true;watchPresence();
     roomCode.textContent=myCode;
     roomLink.textContent=inviteURL;
     inviteCode.style.display="block";
     inviteLink.style.display="block";
     onlineStatus.textContent="✅ الغرفة جاهزة، ابعت الكود أو اللينك لصاحبك، انت "+mySymbol;
+    placeChat();
     listenRoom();
   }catch(e){
     onlineStatus.textContent="❌ خطأ Firebase: "+e.message+" (اتأكد إن الـ Realtime Database شغّال والـ Rules سامحة)";
@@ -297,9 +459,11 @@ window.joinRoom=async(codeArg)=>{
     mySymbol=d.hostSymbol=="X"?"O":"X";
     myCode=code;inviteURL=BASE_URL+"?"+code;
     window.myCode=myCode;window.inviteURL=inviteURL;
-    await update(roomRef,{guestJoined:true,guestId:deviceId});
+    await update(roomRef,{guestJoined:true,guestId:deviceId,guestOnline:true});
+    isHost=false;watchPresence();
     onlineReady=true;
     onlineStatus.textContent="✅ دخلت! انت "+mySymbol;
+    placeChat();
     listenRoom();show("game");
   }catch(e){
     onlineStatus.textContent="❌ خطأ Firebase: "+e.message;
@@ -373,7 +537,12 @@ function minimax(isMax){
 function checkWin(b,p){return wins.some(w=>w.every(x=>b[x]==p));}
 window.resetGame=async()=>{
   if(mode=="online"&&roomRef){
-    await update(roomRef,{board:".........",current:"X",over:false,winner:""});
+    if(!onlineReady)return;
+    const req=lastRoom&&lastRoom.resetReq;
+    if(req&&req.by==mySymbol&&!req.rejectedBy){await update(roomRef,{resetReq:null});return;}
+    if(req&&req.by&&req.by!=mySymbol&&!req.rejectedBy)return;
+    if(otherOut(lastRoom)){holdStatus("❌ صاحبك مش متصل، مش هيرد على الطلب",4000);return;}
+    await update(roomRef,{resetReq:{by:mySymbol,at:Date.now()}});
     return;
   }
   board=Array(9).fill("");over=false;current=starter;
