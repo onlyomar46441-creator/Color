@@ -1,1 +1,383 @@
-holaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON XO</title>
+<style>
+:root{--x:#00f5ff;--o:#ff00e5;--bg:#12002e}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;text-align:center;margin:0;padding:25px 18px 90px;color:#fff;min-height:100vh;background:radial-gradient(circle at 50% 0%,#3b0066 0%,var(--bg) 45%,#03030f 100%)}
+body:before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(0,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,0,255,.12) 1px,transparent 1px);background-size:42px 42px;pointer-events:none}
+#rgbFrame{display:none;position:fixed;inset:0;border:5px solid #f00;border-radius:18px;pointer-events:none;z-index:99;animation:rgbFrame 4s linear infinite}
+body.rgb-on #rgbFrame{display:block}
+@keyframes rgbFrame{0%{border-color:#f00;box-shadow:inset 0 0 25px #f00}16%{border-color:#f80;box-shadow:inset 0 0 25px #f80}33%{border-color:#ff0;box-shadow:inset 0 0 25px #ff0}50%{border-color:#0f0;box-shadow:inset 0 0 25px #0f0}66%{border-color:#0cf;box-shadow:inset 0 0 25px #0cf}83%{border-color:#a0f;box-shadow:inset 0 0 25px #a0f}100%{border-color:#f00;box-shadow:inset 0 0 25px #f00}}
+body.rgb-on .logo,body.rgb-on .mini div,body.rgb-on .cell,body.rgb-on .big{animation:hue 4s linear infinite}
+@keyframes hue{from{filter:hue-rotate(0)}to{filter:hue-rotate(360deg)}}
+.screen{display:none;max-width:430px;margin:auto;position:relative;z-index:1}
+.screen.show{display:block}
+.logo{font-size:58px;font-weight:900;line-height:1;margin:15px 0 5px;background:linear-gradient(90deg,var(--x),#7b2fff,var(--o));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px var(--o))}
+.sub{letter-spacing:5px;font-size:13px;color:#d8b4fe;margin-bottom:28px}
+h2{color:#ffea00}
+.mini{display:grid;grid-template-columns:repeat(3,86px);gap:9px;justify-content:center;margin:25px auto 35px}
+.mini div{height:86px;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:900;background:rgba(10,0,35,.75);border:2px solid var(--x);border-radius:16px;box-shadow:0 0 16px var(--x)}
+.mini .p{border-color:var(--o);box-shadow:0 0 16px var(--o);color:var(--o)}
+.mini .c{color:var(--x)}
+.big{display:flex;align-items:center;justify-content:space-between;width:100%;padding:20px 24px;margin:16px 0;font-size:27px;font-weight:900;border-radius:20px;color:#fff;cursor:pointer}
+.onlineBtn{background:linear-gradient(90deg,#003b8f,var(--x));border:2px solid var(--x);box-shadow:0 0 22px var(--x)}
+.offlineBtn{background:linear-gradient(90deg,#4b0082,var(--o));border:2px solid var(--o);box-shadow:0 0 22px var(--o)}
+.big small{font-size:15px;font-weight:normal}
+button{margin:5px;padding:12px 16px;font-size:17px;font-weight:bold;border:2px solid var(--x);border-radius:12px;background:rgba(0,0,20,.8);color:var(--x);cursor:pointer;box-shadow:0 0 12px var(--x)}
+button.active{background:linear-gradient(90deg,#7b2fff,var(--o));color:#fff;border-color:var(--o)}
+.start{background:linear-gradient(90deg,#00c853,#64ff00);color:#001a00;border-color:#64ff00;font-size:23px;padding:15px 48px;margin-top:25px}
+.back{color:#bbb;border-color:#666;box-shadow:none}
+.panel{background:rgba(15,0,45,.65);border:1px solid rgba(168,85,247,.6);border-radius:22px;padding:20px}
+#status{font-size:23px;margin:16px;color:#ffea00;min-height:32px;font-weight:bold}
+.board{display:grid;grid-template-columns:repeat(3,102px);gap:10px;justify-content:center}
+.cell{width:102px;height:102px;font-size:56px;font-weight:900;background:rgba(8,0,35,.85);border:2px solid var(--x);border-radius:16px;box-shadow:0 0 16px var(--x);cursor:pointer;margin:0;padding:0}
+.x{color:var(--x)} .o{color:var(--o);border-color:var(--o);box-shadow:0 0 16px var(--o)}
+input[type=text]{padding:13px;font-size:18px;text-align:center;border-radius:12px;border:2px solid var(--o);background:#05001a;color:#fff;width:185px;direction:ltr}
+.invite{display:none;background:rgba(0,0,0,.55);border:2px dashed #ffea00;border-radius:16px;padding:14px;margin:14px 0;cursor:pointer;word-break:break-all;-webkit-user-select:none;user-select:none}
+.invite b{color:#ffea00;font-size:26px;letter-spacing:3px;direction:ltr;display:inline-block}
+.invite span{color:#00f5ff;font-size:14px;direction:ltr;display:inline-block}
+.invite small{display:block;color:#aaa;margin-top:6px}
+.stat{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.45);border:1px solid #7b2fff;border-radius:14px;padding:14px 18px;margin:10px 0;font-size:19px}
+.ach{text-align:right;background:rgba(0,0,0,.45);border:1px solid #444;border-radius:14px;padding:14px 18px;margin:10px 0;opacity:.45}
+.ach.done{opacity:1;border-color:#ffea00}
+.nav{position:fixed;bottom:0;left:0;right:0;height:72px;background:rgba(5,0,25,.95);border-top:1px solid #7b2fff;display:flex;justify-content:space-around;align-items:center;z-index:2;font-size:13px;color:#aaa}
+.nav div{cursor:pointer;padding:5px 18px}.nav span{font-size:24px;display:block}.nav .on{color:var(--x)}
+.rgbRow{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.5);border:1px solid #7b2fff;border-radius:16px;padding:20px;font-size:21px;font-weight:bold;cursor:pointer}
+.rgbRow input{display:none}
+.switch{width:64px;height:34px;background:#333;border-radius:30px;position:relative;transition:.3s;flex-shrink:0}
+.switch:after{content:"";position:absolute;top:4px;right:4px;width:26px;height:26px;background:#fff;border-radius:50%;transition:.3s}
+.rgbRow input:checked+.switch{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0cf,#a0f)}
+.rgbRow input:checked+.switch:after{transform:translateX(-30px)}
+</style>
+</head>
+<body>
+<div id="rgbFrame"></div>
+
+<div id="home" class="screen show">
+  <div class="logo">NEON XO</div>
+  <div class="sub">TIC TAC TOE • CYBER ARENA</div>
+  <div class="mini"><div class="c">X</div><div class="p">O</div><div class="c">X</div><div class="p">O</div><div class="c">X</div><div class="p">O</div><div class="c">X</div><div class="p">O</div><div class="c">X</div></div>
+  <button class="big onlineBtn" onclick="show('onlineSetup')"><span>🌐 ONLINE<br><small>العب ضد صاحبك من أي مكان</small></span><span>›</span></button>
+  <button class="big offlineBtn" onclick="goOffline()"><span>📴 OFFLINE<br><small>ضد صاحبك أو الكمبيوتر</small></span><span>›</span></button>
+</div>
+
+<div id="offlineSetup" class="screen">
+  <div class="logo" style="font-size:42px">OFFLINE</div>
+  <div class="panel">
+    <button id="btnFriend" class="active" onclick="setMode('friend')">👥 ضد صاحبك</button>
+    <button id="btnCpu" onclick="setMode('cpu')">🤖 ضد الكمبيوتر</button>
+    <div id="levels" style="display:none">
+      <h2>المستوى؟</h2>
+      <button id="lvlEasy" class="active" onclick="setLevel('easy')">😊 سهل</button>
+      <button id="lvlMed" onclick="setLevel('medium')">😐 متوسط</button>
+      <button id="lvlHard" onclick="setLevel('hard')">🔥 صعب</button>
+      <h2>هتلعب بإيه؟</h2>
+      <button id="btnX" class="active" onclick="setPlayer('X')">X</button>
+      <button id="btnO" onclick="setPlayer('O')">O</button>
+    </div>
+    <h2>مين هيبدأ؟</h2>
+    <button id="startX" class="active" onclick="setStarter('X')">X يبدأ</button>
+    <button id="startO" onclick="setStarter('O')">O يبدأ</button>
+    <br><button class="start" onclick="startGame()">▶️ ابدأ</button>
+  </div>
+  <br><button class="back" onclick="show('home')">⬅️ رجوع</button>
+</div>
+
+<div id="onlineSetup" class="screen">
+  <div class="logo" style="font-size:42px">ONLINE</div>
+  <div class="panel">
+    <h2>هتلعب بإيه؟</h2>
+    <button id="onX" class="active" onclick="setOnlineSymbol('X')">X</button>
+    <button id="onO" onclick="setOnlineSymbol('O')">O</button>
+    <p>اللي يعمل الغرفة بيختار، وصاحبه بياخد العكس</p>
+    <button class="big onlineBtn" onclick="createRoom()"><span>➕ اعمل غرفة</span><span>›</span></button>
+
+    <div id="inviteCode" class="invite" onclick="copyText(myCode,this)" oncontextmenu="copyText(myCode,this);return false">
+      <b id="roomCode"></b>
+      <small>📋 دوس أو دوس دوسة طويلة للنسخ</small>
+    </div>
+    <div id="inviteLink" class="invite" onclick="copyText(inviteURL,this)" oncontextmenu="copyText(inviteURL,this);return false">
+      <span id="roomLink"></span>
+      <small>🔗 دوس أو دوس دوسة طويلة لنسخ لينك الدعوة</small>
+    </div>
+
+    <input type="text" id="joinCode" placeholder="كود الغرفة">
+    <button onclick="joinRoom()">🚪 ادخل غرفة</button>
+    <div id="onlineStatus" style="margin-top:12px"></div>
+  </div>
+  <br><button class="back" onclick="show('home')">⬅️ رجوع</button>
+</div>
+
+<div id="game" class="screen">
+  <div class="logo" style="font-size:42px">NEON XO</div>
+  <div id="status">دور X</div>
+  <div class="board" id="board"></div>
+  <br><button onclick="resetGame()">🔄 العب من جديد</button>
+  <button class="back" onclick="show('home')">🏠 الرئيسية</button>
+</div>
+
+<div id="achievements" class="screen">
+  <div class="logo" style="font-size:40px">🏆 إنجازاتي</div>
+  <div class="panel">
+    <div class="stat"><span>🎮 ماتشات</span><b id="stGames">0</b></div>
+    <div class="stat"><span>✅ كسبت</span><b id="stWins">0</b></div>
+    <div class="stat"><span>❌ خسرت</span><b id="stLosses">0</b></div>
+    <div class="stat"><span>🤝 تعادل</span><b id="stDraws">0</b></div>
+    <div id="achList"></div>
+    <button class="back" onclick="resetStats()">🗑️ صفّر الإحصائيات</button>
+  </div>
+</div>
+
+<div id="settings" class="screen">
+  <div class="logo" style="font-size:40px">⚙️ الإعدادات</div>
+  <div class="panel">
+    <label class="rgbRow"><span>🌈 تفعيل RGB</span>
+      <input type="checkbox" id="rgbCheck" onchange="toggleRGB(this.checked)">
+      <span class="switch"></span>
+    </label>
+    <p>لو فعّلته، فريم التطبيق كله هيبقى ألوان RGB متغيرة</p>
+  </div>
+</div>
+
+<div class="nav">
+  <div id="navHome" class="on" onclick="show('home')"><span>🏠</span>الرئيسية</div>
+  <div id="navAch" onclick="show('achievements')"><span>🏆</span>الإنجازات</div>
+  <div id="navSet" onclick="show('settings')"><span>⚙️</span>الإعدادات</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBugBhbmby5l6LwGxLfqntOYg1nms2xxGM",
+  authDomain: "x--o-a7527.firebaseapp.com",
+  projectId: "x--o-a7527",
+  storageBucket: "x--o-a7527.firebasestorage.app",
+  messagingSenderId: "1036870141296",
+  appId: "1:1036870141296:web:6c82f2773f047b53263bb5",
+  measurementId: "G-8RTSKDSNWZ"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const BASE_URL = "https://onlyomar46441-creator.github.io/Color/x_o.html";
+
+let board=Array(9).fill(""),current="X",starter="X",over=false;
+let mode="friend",player="X",cpuPlayer="O",level="easy";
+let mySymbol="X",myCode="",inviteURL="",roomRef=null,unsub=null,onlineReady=false;
+window.myCode="";window.inviteURL="";
+const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const boardDiv=document.getElementById("board"),statusDiv=document.getElementById("status");
+for(let i=0;i<9;i++){let b=document.createElement("button");b.className="cell";b.onclick=()=>play(i);boardDiv.appendChild(b);}
+const cells=document.querySelectorAll(".cell");
+
+/* هوية الجهاز لحفظ البيانات */
+let deviceId=localStorage.getItem("neonDeviceId");
+if(!deviceId){deviceId="p"+Math.random().toString(36).substring(2,12);localStorage.setItem("neonDeviceId",deviceId);}
+
+window.toggleRGB=on=>{document.body.classList.toggle("rgb-on",on);localStorage.setItem("neonRGB",on?"1":"0");};
+if(localStorage.getItem("neonRGB")=="1"){rgbCheck.checked=true;document.body.classList.add("rgb-on");}
+
+let stats=JSON.parse(localStorage.getItem("neonStats")||'{"games":0,"wins":0,"losses":0,"draws":0,"hardDraws":0}');
+const ACH=[
+ {t:"🥉 أول فوز",d:"اكسب أول ماتش",ok:()=>stats.wins>=1},
+ {t:"🥈 5 انتصارات",d:"اكسب 5 ماتشات",ok:()=>stats.wins>=5},
+ {t:"🥇 10 انتصارات",d:"اكسب 10 ماتشات",ok:()=>stats.wins>=10},
+ {t:"👑 ملك الـ XO",d:"اكسب 25 ماتش",ok:()=>stats.wins>=25},
+ {t:"🎮 لاعب نشيط",d:"العب 10 ماتشات",ok:()=>stats.games>=10},
+ {t:"🔥 وقفت قدام الصعب",d:"اتعادل مع الصعب",ok:()=>stats.hardDraws>=1}
+];
+async function saveStats(){
+  localStorage.setItem("neonStats",JSON.stringify(stats));
+  stGames.textContent=stats.games;stWins.textContent=stats.wins;
+  stLosses.textContent=stats.losses;stDraws.textContent=stats.draws;
+  achList.innerHTML=ACH.map(a=>`<div class="ach ${a.ok()?'done':''}"><b>${a.t}</b> ${a.ok()?'✅':'🔒'}<br><small>${a.d}</small></div>`).join("");
+  try{await setDoc(doc(db,"players",deviceId),{...stats,updatedAt:serverTimestamp()},{merge:true});}catch(e){}
+}
+window.resetStats=()=>{stats={games:0,wins:0,losses:0,draws:0,hardDraws:0};saveStats();};
+
+/* استرجاع بياناتك من Firebase */
+(async()=>{
+  try{
+    const snap=await getDoc(doc(db,"players",deviceId));
+    if(snap.exists()){const d=snap.data();stats={games:d.games||0,wins:d.wins||0,losses:d.losses||0,draws:d.draws||0,hardDraws:d.hardDraws||0};}
+  }catch(e){}
+  saveStats();
+})();
+
+window.show=id=>{
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("show"));
+  document.getElementById(id).classList.add("show");
+  navHome.classList.toggle("on",id=="home");
+  navAch.classList.toggle("on",id=="achievements");
+  navSet.classList.toggle("on",id=="settings");
+  if(id=="achievements")saveStats();
+};
+window.goOffline=()=>{mode="friend";show("offlineSetup");};
+window.setMode=m=>{mode=m;btnFriend.classList.toggle("active",m=="friend");btnCpu.classList.toggle("active",m=="cpu");levels.style.display=m=="cpu"?"block":"none";};
+window.setPlayer=p=>{player=p;cpuPlayer=p=="X"?"O":"X";btnX.classList.toggle("active",p=="X");btnO.classList.toggle("active",p=="O");};
+window.setStarter=s=>{starter=s;startX.classList.toggle("active",s=="X");startO.classList.toggle("active",s=="O");};
+window.setLevel=l=>{level=l;lvlEasy.classList.toggle("active",l=="easy");lvlMed.classList.toggle("active",l=="medium");lvlHard.classList.toggle("active",l=="hard");};
+window.setOnlineSymbol=s=>{mySymbol=s;onX.classList.toggle("active",s=="X");onO.classList.toggle("active",s=="O");};
+window.startGame=()=>{show("game");resetGame();};
+
+window.copyText=async(text,el)=>{
+  if(!text)return;
+  try{await navigator.clipboard.writeText(text);}
+  catch(e){
+    let t=document.createElement("textarea");t.value=text;document.body.appendChild(t);
+    t.select();document.execCommand("copy");t.remove();
+  }
+  let old=el.querySelector("small").textContent;
+  el.querySelector("small").textContent="✅ اتنسخ!";
+  setTimeout(()=>el.querySelector("small").textContent=old,1500);
+};
+
+/* ===== ONLINE على Firebase ===== */
+function listenRoom(){
+  if(unsub)unsub();
+  unsub=onSnapshot(roomRef,snap=>{
+    if(!snap.exists())return;
+    const d=snap.data();
+    board=d.board.split("").map(c=>c=="."?"":c);
+    current=d.current;over=d.over;
+    cells.forEach((c,i)=>{c.textContent=board[i];c.className="cell"+(board[i]?" "+board[i].toLowerCase():"");});
+    if(d.guestJoined&&!onlineReady){
+      onlineReady=true;show("game");
+    }
+    if(d.winner){
+      statusDiv.textContent=d.winner=="draw"?"🤝 تعادل!":(d.winner==mySymbol?"🎉 انت كسبت!":"😢 صاحبك كسب!");
+    }else if(!d.guestJoined){
+      statusDiv.textContent="⏳ مستني صاحبك يدخل...";
+    }else updateStatus();
+  });
+}
+window.createRoom=async()=>{
+  mode="online";onlineReady=false;
+  myCode="XO"+Math.random().toString(36).substring(2,7).toUpperCase();
+  inviteURL=BASE_URL+"?"+myCode;
+  window.myCode=myCode;window.inviteURL=inviteURL;
+  onlineStatus.textContent="⏳ بعمل الغرفة على Firebase...";
+  try{
+    roomRef=doc(db,"rooms",myCode);
+    await setDoc(roomRef,{
+      board:".........",current:"X",over:false,winner:"",
+      hostSymbol:mySymbol,hostId:deviceId,guestJoined:false,
+      createdAt:serverTimestamp()
+    });
+    roomCode.textContent=myCode;
+    roomLink.textContent=inviteURL;
+    inviteCode.style.display="block";
+    inviteLink.style.display="block";
+    onlineStatus.textContent="✅ الغرفة جاهزة، ابعت الكود أو اللينك لصاحبك، انت "+mySymbol;
+    listenRoom();
+  }catch(e){
+    onlineStatus.textContent="❌ خطأ Firebase: "+e.message+" (اتأكد إنك عملت Firestore و Rules)";
+  }
+};
+window.joinRoom=async(codeArg)=>{
+  let code=(codeArg||joinCode.value).trim().toUpperCase().replace(/\s/g,"");
+  if(!code)return alert("حط كود الغرفة");
+  mode="online";
+  onlineStatus.textContent="⏳ بدخل الغرفة...";
+  try{
+    roomRef=doc(db,"rooms",code);
+    const snap=await getDoc(roomRef);
+    if(!snap.exists()){onlineStatus.textContent="❌ الغرفة دي مش موجودة، اتأكد من الكود";return;}
+    const d=snap.data();
+    mySymbol=d.hostSymbol=="X"?"O":"X";
+    myCode=code;inviteURL=BASE_URL+"?"+code;
+    window.myCode=myCode;window.inviteURL=inviteURL;
+    await updateDoc(roomRef,{guestJoined:true,guestId:deviceId});
+    onlineReady=true;
+    onlineStatus.textContent="✅ دخلت! انت "+mySymbol;
+    listenRoom();show("game");
+  }catch(e){
+    onlineStatus.textContent="❌ خطأ Firebase: "+e.message;
+  }
+};
+
+/* لو فتح اللينك وفيه كود، يدخل على طول */
+const urlCode=location.search.replace("?","").split("&")[0].trim().toUpperCase();
+if(/^XO[A-Z0-9]{5}$/.test(urlCode)){
+  show("onlineSetup");
+  joinCode.value=urlCode;
+  onlineStatus.textContent="🔗 جاي من لينك دعوة، بدخّلك الغرفة "+urlCode+"...";
+  joinRoom(urlCode);
+}
+
+async function play(i){
+  if(board[i]||over)return;
+  if(mode=="cpu"&&current==cpuPlayer)return;
+  if(mode=="online"){
+    if(!onlineReady||current!=mySymbol)return;
+    let b=[...board];b[i]=mySymbol;
+    let winner=checkWin(b,mySymbol)?mySymbol:(!b.includes("")?"draw":"");
+    await updateDoc(roomRef,{
+      board:b.map(c=>c||".").join(""),
+      current:mySymbol=="X"?"O":"X",
+      over:!!winner,winner:winner
+    });
+    if(winner)finishStats(winner);
+    return;
+  }
+  move(i);
+  if(mode=="cpu"&&!over)setTimeout(cpu,500);
+}
+function finishStats(winner){
+  stats.games++;
+  if(winner=="draw"){stats.draws++;if(mode=="cpu"&&level=="hard")stats.hardDraws++;}
+  else if(mode=="online")winner==mySymbol?stats.wins++:stats.losses++;
+  else if(mode=="cpu")winner==player?stats.wins++:stats.losses++;
+  saveStats();
+}
+function move(i){
+  if(board[i]||over)return;
+  board[i]=current;cells[i].textContent=current;cells[i].classList.add(current.toLowerCase());
+  if(checkWin(board,current)){
+    statusDiv.textContent=mode=="cpu"?(current==player?"🎉 انت كسبت!":"🤖 الكمبيوتر كسب!"):"🎉 "+current+" كسب!";
+    over=true;finishStats(current);return;
+  }
+  if(!board.includes("")){statusDiv.textContent="🤝 تعادل!";over=true;finishStats("draw");return;}
+  current=current=="X"?"O":"X";updateStatus();
+}
+function updateStatus(){
+  statusDiv.textContent=mode=="online"?(current==mySymbol?"دورك ("+mySymbol+")":"⏳ دور صاحبك ("+current+")"):mode=="cpu"?(current==player?"دورك ("+player+")":"🤖 دور الكمبيوتر ("+cpuPlayer+")"):"دور "+current;
+}
+function cpu(){
+  let empty=board.map((v,i)=>v==""?i:null).filter(v=>v!==null),i;
+  if(level=="easy")i=empty[Math.floor(Math.random()*empty.length)];
+  else if(level=="medium")i=findBest(cpuPlayer)??findBest(player)??empty[Math.floor(Math.random()*empty.length)];
+  else i=bestMove();
+  move(i);
+}
+function findBest(p){for(let i=0;i<9;i++)if(board[i]==""){board[i]=p;let w=checkWin(board,p);board[i]="";if(w)return i;}return null;}
+function bestMove(){let best=-Infinity,m;for(let i=0;i<9;i++)if(board[i]==""){board[i]=cpuPlayer;let s=minimax(false);board[i]="";if(s>best){best=s;m=i;}}return m;}
+function minimax(isMax){
+  if(checkWin(board,cpuPlayer))return 10;
+  if(checkWin(board,player))return -10;
+  if(!board.includes(""))return 0;
+  let best=isMax?-Infinity:Infinity;
+  for(let i=0;i<9;i++)if(board[i]==""){board[i]=isMax?cpuPlayer:player;let s=minimax(!isMax);board[i]="";best=isMax?Math.max(best,s):Math.min(best,s);}
+  return best;
+}
+function checkWin(b,p){return wins.some(w=>w.every(x=>b[x]==p));}
+window.resetGame=async()=>{
+  if(mode=="online"&&roomRef){
+    await updateDoc(roomRef,{board:".........",current:"X",over:false,winner:""});
+    return;
+  }
+  board=Array(9).fill("");over=false;current=starter;
+  cells.forEach(c=>{c.textContent="";c.className="cell"});
+  updateStatus();
+  if(mode=="cpu"&&current==cpuPlayer)setTimeout(cpu,500);
+};
+</script>
+</body>
+</html>
