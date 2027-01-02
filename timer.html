@@ -22,6 +22,33 @@
       --accent-orange: #ff7a29;
       --accent-green: #22c55e;
       --danger: #f87171;
+      --ui-opacity: 0.88;
+      --btn-opacity: 0.92;
+      --frame-color: rgba(255, 255, 255, 0.08);
+    }
+
+    @keyframes rgbFrameCycle {
+      0% { border-color: #ff0040; box-shadow: 0 0 10px rgba(255, 0, 64, 0.25); }
+      20% { border-color: #ff9900; box-shadow: 0 0 10px rgba(255, 153, 0, 0.25); }
+      40% { border-color: #ffee00; box-shadow: 0 0 10px rgba(255, 238, 0, 0.22); }
+      60% { border-color: #00e676; box-shadow: 0 0 10px rgba(0, 230, 118, 0.25); }
+      80% { border-color: #2979ff; box-shadow: 0 0 10px rgba(41, 121, 255, 0.28); }
+      100% { border-color: #d500f9; box-shadow: 0 0 10px rgba(213, 0, 249, 0.25); }
+    }
+
+    .rgb-frame-active .pill-btn,
+    .rgb-frame-active .action-btn,
+    .rgb-frame-active .bottom-dock,
+    .rgb-frame-active .stage-wrapper {
+      animation: rgbFrameCycle 3.2s linear infinite;
+    }
+
+    .custom-frame-active .pill-btn,
+    .custom-frame-active .action-btn,
+    .custom-frame-active .bottom-dock,
+    .custom-frame-active .stage-wrapper {
+      border-color: var(--frame-color) !important;
+      transition: border-color 0.8s ease;
     }
 
     * {
@@ -91,10 +118,10 @@
       justify-content: center;
       padding: 28px 18px 24px;
       border-radius: 28px;
-      background: rgba(18, 18, 18, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(18, 18, 18, var(--ui-opacity));
+      backdrop-filter: blur(calc(var(--ui-opacity) * 14px));
+      -webkit-backdrop-filter: blur(calc(var(--ui-opacity) * 14px));
+      border: 1px solid var(--frame-color);
       position: relative;
       z-index: 5;
       transition: transform 0.12s ease, background 0.3s ease;
@@ -143,6 +170,140 @@
       50% { opacity: 0.22; }
     }
 
+    .timer-display.break-mode {
+      color: #22c55e !important;
+      text-shadow: 0 6px 32px rgba(34, 197, 94, 0.25);
+    }
+
+    .timer-display.break-mode .timer-colon {
+      color: rgba(34, 197, 94, 0.6);
+    }
+
+    /* TRUE Physical Split-Flap Flip Clock (4-layer top/bottom folding leaves) */
+    .timer-display.flip-mode {
+      gap: 16px;
+    }
+
+    .timer-display.flip-mode .timer-colon {
+      display: none;
+    }
+
+    .timer-display.flip-mode .flip-unit {
+      position: relative;
+      display: inline-block;
+      width: 2.18ch;
+      height: 1.52em;
+      perspective: 900px;
+      border-radius: 18px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78);
+    }
+
+    .timer-display.flip-mode .flip-half {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 50%;
+      overflow: hidden;
+      background: #1b1b1e;
+      color: inherit;
+      display: flex;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .timer-display.flip-mode .flip-half span {
+      display: block;
+      height: 200%;
+      line-height: 1.52em;
+      text-align: center;
+      width: 100%;
+    }
+
+    .timer-display.flip-mode .flip-top-static,
+    .timer-display.flip-mode .flip-top-flap {
+      top: 0;
+      border-bottom: 1.5px solid #040405;
+      border-radius: 18px 18px 0 0;
+      background: linear-gradient(180deg, #242428 0%, #1a1a1d 100%);
+      align-items: flex-start;
+    }
+
+    .timer-display.flip-mode .flip-bot-static,
+    .timer-display.flip-mode .flip-bot-flap {
+      bottom: 0;
+      border-top: 1.5px solid #040405;
+      border-radius: 0 0 18px 18px;
+      background: linear-gradient(180deg, #161619 0%, #1d1d21 100%);
+      align-items: flex-end;
+    }
+
+    .timer-display.flip-mode .flip-top-flap {
+      transform-origin: center bottom;
+      z-index: 3;
+      opacity: 0;
+    }
+
+    .timer-display.flip-mode .flip-bot-flap {
+      transform-origin: center top;
+      z-index: 4;
+      opacity: 0;
+      transform: rotateX(90deg);
+    }
+
+    .timer-display.flip-mode .flip-unit.is-flipping .flip-top-flap {
+      opacity: 1;
+      animation: flapTopFold 0.28s cubic-bezier(0.37, 0.01, 0.94, 0.35) forwards;
+    }
+
+    .timer-display.flip-mode .flip-unit.is-flipping .flip-bot-flap {
+      opacity: 1;
+      animation: flapBotUnfold 0.28s 0.28s cubic-bezier(0.15, 0.45, 0.28, 1) forwards;
+    }
+
+    @keyframes flapTopFold {
+      0% { transform: rotateX(0deg); filter: brightness(1); }
+      100% { transform: rotateX(-90deg); filter: brightness(0.55); }
+    }
+
+    @keyframes flapBotUnfold {
+      0% { transform: rotateX(90deg); filter: brightness(0.6); }
+      100% { transform: rotateX(0deg); filter: brightness(1); }
+    }
+
+    /* Hide extra flap layers when NOT in flip mode */
+    .timer-display:not(.flip-mode) .flip-unit {
+      display: inline;
+    }
+    .timer-display:not(.flip-mode) .flip-bot-static,
+    .timer-display:not(.flip-mode) .flip-top-flap,
+    .timer-display:not(.flip-mode) .flip-bot-flap {
+      display: none;
+    }
+
+    /* Hex achievement badge */
+    .hex-badge {
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .profile-glass-panel {
+      background: rgba(16, 16, 20, var(--ui-opacity));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .profile-sub-card {
+      background: rgba(28, 28, 34, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+    }
+
     .status-dot {
       width: 9px;
       height: 9px;
@@ -159,9 +320,9 @@
     }
 
     .pill-btn {
-      background: var(--bg-pill);
+      background: rgba(31, 31, 31, var(--btn-opacity));
       color: #f5f5f5;
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--frame-color);
       border-radius: 9999px;
       transition: background 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
       cursor: pointer;
@@ -185,8 +346,8 @@
       height: 54px;
       padding: 0 32px;
       border-radius: 9999px;
-      background: #1f1f1f;
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(31, 31, 31, var(--btn-opacity));
+      border: 1px solid var(--frame-color);
       color: #ffffff;
       font-size: 1.02rem;
       font-weight: 500;
@@ -234,8 +395,8 @@
       display: inline-flex;
       align-items: center;
       gap: 2px;
-      background: #181818;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(24, 24, 24, var(--btn-opacity));
+      border: 1px solid var(--frame-color);
       border-radius: 9999px;
       padding: 6px 10px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
@@ -386,7 +547,7 @@
     /* Fire Extinguisher Draggable Widget */
     #extinguisherBtn {
       position: fixed;
-      bottom: 24px;
+      top: 24px;
       right: 24px;
       width: 72px;
       height: 72px;
@@ -527,6 +688,7 @@
   <div id="bgLayer">
     <img id="bgImageEl" alt="background" />
     <video id="bgVideoEl" autoplay loop muted playsinline></video>
+    <iframe id="bgYtEl" style="position:absolute;inset:0;width:100vw;height:100vh;border:0;pointer-events:none;display:none;transform:scale(1.22);" allow="autoplay; encrypted-media" tabindex="-1"></iframe>
     <div id="bgOverlayEl"></div>
   </div>
 
@@ -539,18 +701,18 @@
   <!-- Effects Canvas (balloons, bubbles, poppers, roses, lightning, explosion, fire, foam) -->
   <canvas id="fxCanvas"></canvas>
 
-  <!-- Hidden YouTube Player Host (for New Record sound) -->
-  <div id="ytAudioHost"></div>
-
   <!-- Draggable Fire Extinguisher (appears during Fire animation) -->
   <div id="extinguisherBtn" class="hidden" title="Drag across the fire to extinguish">🧯</div>
 
-  <!-- New Record Overlay (ONLY shown on new personal record) -->
-  <div id="newRecordOverlay" class="hidden">
-    <div class="trophy-shake">🏆</div>
-    <div class="text-4xl sm:text-5xl font-black text-amber-300 tracking-tight mt-4 drop-shadow-[0_0_24px_rgba(251,191,36,0.5)]">New record</div>
-    <div id="newRecordSub" class="text-sm text-zinc-200 mt-2 font-medium"></div>
-    <div class="text-xs text-zinc-400 mt-6">Click anywhere to dismiss</div>
+  <!-- New Record Video Overlay (no controls, no long-press, locked until video ends, centered text) -->
+  <div id="newRecordOverlay" class="hidden" style="padding:16px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;">
+    <div class="w-full max-w-2xl bg-black border border-white/15 rounded-2xl overflow-hidden shadow-2xl relative" id="newRecordVideoBox" style="user-select:none; -webkit-touch-callout:none;">
+      <video id="newRecordVideoEl" class="w-full max-h-[78vh] object-contain bg-black" playsinline autoplay disablepictureinpicture controlslist="nodownload noplaybackrate noremoteplayback" style="pointer-events:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;"></video>
+      <div class="px-4 py-3.5 bg-zinc-950/95 border-t border-white/10 flex flex-col items-center justify-center gap-2.5 text-center">
+        <span id="newRecordSub" class="text-sm sm:text-base font-bold text-amber-300 tracking-wide">New record</span>
+        <button id="closeNewRecordBtn" type="button" class="hidden pill-btn px-6 py-2 text-xs font-semibold text-white bg-zinc-800 hover:bg-zinc-700 border border-white/15">Close</button>
+      </div>
+    </div>
   </div>
 
   <!-- ================= 1. REAL LOGIN / SIGN UP SCREEN ================= -->
@@ -609,12 +771,26 @@
         <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
         <span id="syncLabel">Connecting</span>
       </div>
+
     </div>
 
     <div class="flex items-center gap-2">
+      <button id="openQuranBtn" class="pill-btn px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 text-emerald-400" title="Quran Background Player">
+        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+        <span>Quran</span>
+      </button>
+      <button id="openFriendsBtn" class="pill-btn px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 text-sky-300 relative" title="Friends & DMs">
+        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+        <span>Friends</span>
+        <span id="friendReqDot" class="hidden w-2 h-2 rounded-full bg-red-500 absolute -top-0.5 -right-0.5"></span>
+      </button>
       <button id="openLeaderboardBtn" class="pill-btn px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 text-amber-300">
         <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
         <span>Leaderboard</span>
+      </button>
+      <button id="stopwatchToggleBtn" class="pill-btn px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 text-sky-300" title="Switch Timer / Stopwatch">
+        <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
+        <span id="stopwatchToggleLabel">Stopwatch</span>
       </button>
       <button id="openRoomHubBtn" class="pill-btn px-3 py-1.5 text-xs font-medium flex items-center gap-1.5">
         <i data-lucide="users" class="w-3.5 h-3.5"></i>
@@ -630,9 +806,8 @@
   <main id="stageWrapper" class="stage-wrapper">
     <!-- Row 1: Orange dot + Room name + Code badge -->
     <div class="flex flex-wrap items-center justify-center gap-3 mb-5">
-      <div class="flex items-center gap-2 text-[17px] font-semibold text-white">
-        <span id="statusDot" class="status-dot"></span>
-        <span id="roomTitleText">Quick room</span>
+      <div class="flex items-center gap-2 text-[18px] font-semibold text-white">
+        <span id="roomTitleText">Focus</span>
       </div>
 
       <button id="roomCodeBadge" class="pill-btn px-3.5 py-1 text-xs flex items-center gap-2 bg-[#1c1c1c] text-zinc-300 hover:text-white" title="Copy room code">
@@ -678,9 +853,19 @@
 
     <!-- Massive Timer Display -->
     <div id="timerDisplay" class="timer-display font-digits">
-      <span id="timerMin">25</span>
+      <div id="flipUnitMin" class="flip-unit">
+        <div class="flip-half flip-top-static"><span id="timerMin">25</span></div>
+        <div class="flip-half flip-bot-static"><span id="minBotStatic">25</span></div>
+        <div class="flip-half flip-top-flap"><span id="minTopFlap">25</span></div>
+        <div class="flip-half flip-bot-flap"><span id="minBotFlap">25</span></div>
+      </div>
       <span class="timer-colon">:</span>
-      <span id="timerSec">00</span>
+      <div id="flipUnitSec" class="flip-unit">
+        <div class="flip-half flip-top-static"><span id="timerSec">00</span></div>
+        <div class="flip-half flip-bot-static"><span id="secBotStatic">00</span></div>
+        <div class="flip-half flip-top-flap"><span id="secTopFlap">00</span></div>
+        <div class="flip-half flip-bot-flap"><span id="secBotFlap">00</span></div>
+      </div>
     </div>
 
     <!-- Subtitle -->
@@ -718,7 +903,7 @@
         </button>
       </div>
 
-      <span id="membersCountText" class="text-xs text-zinc-500">1/5 here</span>
+      <span id="membersCountText" class="text-xs text-zinc-400 font-medium tracking-wide">Room members: 1 ( Y O U )</span>
 
       <div id="membersExpandedList" class="hidden w-full max-w-sm mt-3 bg-zinc-900/90 border border-white/10 rounded-2xl p-2.5 space-y-1.5"></div>
     </div>
@@ -778,10 +963,14 @@
 
       <!-- Tab: Timer -->
       <div id="tabTimer" class="space-y-4">
-        <div class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Focus (hours)</label>
+            <input id="settingFocusHoursInput" type="number" min="0" value="0" />
+          </div>
           <div>
             <label class="text-xs text-zinc-400 block mb-1">Focus (min)</label>
-            <input id="settingFocusInput" type="number" min="1" max="180" value="25" />
+            <input id="settingFocusInput" type="number" min="0" value="25" />
           </div>
           <div>
             <label class="text-xs text-zinc-400 block mb-1">Break (min)</label>
@@ -789,13 +978,13 @@
           </div>
           <div>
             <label class="text-xs text-zinc-400 block mb-1">Rounds</label>
-            <input id="settingRoundsInput" type="number" min="1" max="12" value="4" />
+            <input id="settingRoundsInput" type="number" min="1" value="4" />
           </div>
         </div>
 
         <div id="settingRoomNameWrap">
           <label class="text-xs text-zinc-400 block mb-1">Room Name</label>
-          <input id="settingRoomNameInput" type="text" maxlength="26" value="Quick room" />
+          <input id="settingRoomNameInput" type="text" maxlength="26" placeholder="Room name (optional)" />
         </div>
 
         <div class="flex items-center justify-between bg-zinc-900/70 p-3 rounded-xl border border-white/5">
@@ -806,6 +995,11 @@
         <div class="flex items-center justify-between bg-zinc-900/70 p-3 rounded-xl border border-white/5">
           <span class="text-sm text-zinc-200">Sound effects</span>
           <input id="settingSound" type="checkbox" class="w-4 h-4 accent-orange-500" checked />
+        </div>
+
+        <div class="flex items-center justify-between bg-zinc-900/70 p-3 rounded-xl border border-white/5">
+          <span class="text-sm text-zinc-200">Flip clock style</span>
+          <input id="settingFlipMode" type="checkbox" class="w-4 h-4 accent-orange-500" />
         </div>
 
         <button id="saveTimerSettingsBtn" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold text-sm">Save Timer Settings</button>
@@ -846,7 +1040,7 @@
         <button id="signOutBtn" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-red-400 font-semibold text-xs">Sign Out</button>
       </div>
 
-      <!-- Tab: Background (Image / Short Video / Direct URL) -->
+      <!-- Tab: Background & Appearance -->
       <div id="tabBackground" class="hidden space-y-4">
         <div>
           <label class="text-xs text-zinc-400 block mb-1.5">Upload Image or Short Video</label>
@@ -857,9 +1051,9 @@
         </div>
 
         <div>
-          <label class="text-xs text-zinc-400 block mb-1.5">Or Direct URL (Image or Video)</label>
+          <label class="text-xs text-zinc-400 block mb-1.5">Or Direct URL (Image, Video, or YouTube)</label>
           <div class="flex gap-2">
-            <input id="bgUrlInput" type="url" placeholder="https://example.com/bg.jpg or .mp4" />
+            <input id="bgUrlInput" type="url" placeholder="https://youtu.be/... or .jpg / .mp4" />
             <button id="applyBgUrlBtn" type="button" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-semibold whitespace-nowrap">Apply</button>
           </div>
         </div>
@@ -869,10 +1063,34 @@
             <span>Background Dimming</span>
             <span id="bgDimVal">52%</span>
           </div>
-          <input id="bgDimRange" type="range" min="15" max="90" value="52" class="w-full accent-orange-500" />
+          <input id="bgDimRange" type="range" min="0" max="95" value="52" class="w-full accent-orange-500" />
         </div>
 
-        <button id="resetBgBtn" type="button" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium">Reset to Default Black</button>
+        <div>
+          <div class="flex justify-between text-xs text-zinc-400 mb-1">
+            <span>Frontend Opacity (Card &amp; Buttons)</span>
+            <span id="uiOpacityVal">88%</span>
+          </div>
+          <input id="uiOpacityRange" type="range" min="0" max="100" value="88" class="w-full accent-orange-500" />
+        </div>
+
+        <button id="resetBgBtn" type="button" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-white/10">Restore Background to Default</button>
+
+        <div class="pt-3 border-t border-white/10 space-y-2.5">
+          <label class="text-xs font-semibold text-zinc-200 block">Button Frame Color (Hex / Multi-Hex / RGB)</label>
+          <div class="flex gap-2">
+            <input id="frameColorInput" type="text" placeholder="#ff7a29 or #ff0055, #00ffcc, #38bdf8" />
+            <button id="applyFrameColorBtn" type="button" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-semibold whitespace-nowrap">Apply</button>
+          </div>
+
+          <div class="flex items-center justify-between bg-zinc-900/70 px-3 py-2 rounded-xl border border-white/5">
+            <span class="text-xs text-zinc-200">RGB Animated Frame</span>
+            <input id="rgbFrameToggle" type="checkbox" class="w-4 h-4 accent-orange-500" />
+          </div>
+
+          <button id="resetFrameBtn" type="button" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-white/10">Restore Frame to Default</button>
+        </div>
+
       </div>
     </div>
   </div>
@@ -889,11 +1107,15 @@
 
       <div class="bg-zinc-900/70 border border-white/10 rounded-xl p-4 mb-4 space-y-3">
         <h3 class="text-sm font-semibold text-orange-300">Create a Room</h3>
-        <input id="newRoomNameInput" type="text" maxlength="26" value="Quick room" placeholder="Room name" />
-        <div class="grid grid-cols-3 gap-2">
+        <input id="newRoomNameInput" type="text" maxlength="26" value="" placeholder="Room name (optional)" />
+        <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="text-[11px] text-zinc-400 block mb-1">Focus (m)</label>
-            <input id="newRoomFocusInput" type="number" min="1" max="180" value="25" />
+            <label class="text-[11px] text-zinc-400 block mb-1">Focus (hrs)</label>
+            <input id="newRoomFocusHoursInput" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-400 block mb-1">Focus (min)</label>
+            <input id="newRoomFocusInput" type="number" min="0" value="25" />
           </div>
           <div>
             <label class="text-[11px] text-zinc-400 block mb-1">Break (m)</label>
@@ -901,7 +1123,7 @@
           </div>
           <div>
             <label class="text-[11px] text-zinc-400 block mb-1">Rounds</label>
-            <input id="newRoomRoundsInput" type="number" min="1" max="12" value="4" />
+            <input id="newRoomRoundsInput" type="number" min="1" value="4" />
           </div>
         </div>
         <button id="createRoomBtn" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold text-sm">Create Room</button>
@@ -950,10 +1172,10 @@
     </div>
   </div>
 
-  <!-- Leaderboard Modal -->
+  <!-- Leaderboard Modal (matching 330964.jpg: Top 3 Podiums + Ranked Table, NO green banner) -->
   <div id="leaderboardModal" class="modal-backdrop hidden">
-    <div class="modal-panel">
-      <div class="flex items-center justify-between mb-4">
+    <div class="modal-panel !max-w-[540px] !p-5 !bg-[#0d0e11]">
+      <div class="flex items-center justify-between mb-3">
         <h2 class="text-lg font-bold text-white flex items-center gap-2">
           <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
           <span>Leaderboard</span>
@@ -964,11 +1186,23 @@
       </div>
 
       <div class="flex gap-1 bg-zinc-900 p-1 rounded-xl mb-4 border border-white/5">
-        <button id="lbSortTotal" type="button" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white">Total Focus</button>
+        <button id="lbSortTotal" type="button" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white">Study time</button>
         <button id="lbSortBest" type="button" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white">Best Session</button>
       </div>
 
-      <div id="leaderboardList" class="space-y-2 max-h-[55vh] overflow-y-auto scrollbar-thin pr-1">
+      <!-- Top 3 Classical Podiums -->
+      <div id="leaderboardPodium" class="grid grid-cols-3 items-end gap-2 pt-3 pb-4 px-1 mb-3 border-b border-white/10"></div>
+
+      <!-- Table Header -->
+      <div class="flex items-center justify-between px-3 py-1.5 text-[11px] font-medium text-zinc-500 border-b border-white/5">
+        <div class="flex items-center gap-4">
+          <span class="w-6 text-center">Rank</span>
+          <span>Student</span>
+        </div>
+        <span>Study time</span>
+      </div>
+
+      <div id="leaderboardList" class="divide-y divide-white/5 max-h-[38vh] overflow-y-auto scrollbar-thin">
         <div class="text-center text-xs text-zinc-500 py-8">Loading leaderboard...</div>
       </div>
     </div>
@@ -998,6 +1232,257 @@
     </form>
   </aside>
 
+  <!-- User Profile Modal (matching 330960.jpg & 331183.jpg, inherits site background) -->
+  <div id="userProfileModal" class="modal-backdrop hidden">
+    <div class="profile-glass-panel w-full max-w-[680px] rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto scrollbar-thin shadow-2xl">
+      <!-- Top Header -->
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div id="upAvatar" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-zinc-800 border-2 border-cyan-400/70 flex items-center justify-center text-xl font-bold text-white flex-shrink-0 shadow-lg"></div>
+          <div class="min-w-0">
+            <h2 id="upDisplayName" class="text-xl sm:text-2xl font-extrabold text-white truncate">User</h2>
+            <div id="upMiniBadges" class="flex items-center gap-1.5 my-1"></div>
+            <p id="upMeta" class="text-xs text-zinc-400">Studying here since — · 0 views · 0 likes</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="upFriendActionBtn" type="button" class="pill-btn px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 bg-sky-600/80 hover:bg-sky-500 border-sky-400/40 text-white">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+            <span id="upFriendActionText">Add Friend</span>
+          </button>
+          <button id="upLikeBtn" type="button" class="pill-btn px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+            <span>Like</span>
+          </button>
+          <button id="upShareBtn" type="button" class="pill-btn px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>Share</span>
+          </button>
+          <button id="closeUserProfileBtn" type="button" class="pill-btn w-8 h-8 flex items-center justify-center text-zinc-300">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Two Hero Cards: Studied + Level -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        <div class="profile-sub-card p-5 flex flex-col justify-between min-h-[130px]">
+          <span class="text-xs text-zinc-400">Studied</span>
+          <div id="upStudiedBig" class="text-4xl font-black text-cyan-300 tracking-tight my-1">0h 0m</div>
+          <span id="upNextTier" class="text-xs text-zinc-400">Keep going!</span>
+        </div>
+        <div class="profile-sub-card p-5 flex items-center gap-4 min-h-[130px]">
+          <div class="hex-badge w-16 h-16 bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 shadow-lg shadow-orange-500/30">
+            <i id="upLevelIcon" data-lucide="flame" class="w-8 h-8 text-white"></i>
+          </div>
+          <div>
+            <div class="text-xs text-zinc-400">Level</div>
+            <div class="flex items-baseline gap-2">
+              <span id="upLevelNum" class="text-4xl font-black text-orange-400">1</span>
+              <span id="upLevelTitle" class="text-sm font-semibold text-zinc-200">Starter</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Compact Stat Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3">
+        <div class="profile-sub-card p-3.5">
+          <div class="text-[11px] text-zinc-400">This week</div>
+          <div id="upWeekTime" class="text-xl font-extrabold text-cyan-300 mt-1">0h 0m</div>
+          <div id="upWeekSess" class="text-[10px] text-zinc-500 mt-0.5">0 sessions</div>
+        </div>
+        <div class="profile-sub-card p-3.5">
+          <div class="text-[11px] text-zinc-400">This month</div>
+          <div id="upMonthTime" class="text-xl font-extrabold text-cyan-300 mt-1">0h 0m</div>
+          <div id="upMonthSess" class="text-[10px] text-zinc-500 mt-0.5">0 sessions</div>
+        </div>
+        <div class="profile-sub-card p-3.5">
+          <div class="text-[11px] text-zinc-400">Streak</div>
+          <div id="upStreakDays" class="text-xl font-extrabold text-orange-400 mt-1">0 days</div>
+          <div id="upBestSession" class="text-[10px] text-zinc-500 mt-0.5">Best: 0m</div>
+        </div>
+        <div class="profile-sub-card p-3.5">
+          <div class="text-[11px] text-zinc-400">Sessions</div>
+          <div id="upTotalSess" class="text-xl font-extrabold text-pink-400 mt-1">0</div>
+          <div id="upAvgSess" class="text-[10px] text-zinc-500 mt-0.5">0m on average</div>
+        </div>
+      </div>
+
+      <!-- Achievements -->
+      <div class="profile-sub-card p-4 mb-3">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold text-white">Achievements</span>
+          <span id="upAchCount" class="text-[11px] text-zinc-400">0 of 9 earned</span>
+        </div>
+        <div id="upAchGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Study Plant Card -->
+      <div id="upPlantCard" class="rounded-2xl p-4 flex items-center gap-3.5 bg-gradient-to-r from-orange-500/85 to-amber-500/85 text-zinc-950 shadow-lg">
+        <div id="upPlantEmoji" class="text-3xl">🌱</div>
+        <div>
+          <div class="text-[11px] font-semibold opacity-80">Study plant</div>
+          <div id="upPlantTitle" class="text-base font-black">Seedling</div>
+          <div id="upPlantSub" class="text-xs font-medium opacity-85">0.0 hours grown</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Friends Modal (Friends List, Incoming Requests, Private DM Chat, Room Invites) -->
+  <div id="friendsModal" class="modal-backdrop hidden">
+    <div class="modal-panel !max-w-[460px]">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="users" class="w-5 h-5 text-sky-400"></i>
+          <span>Friends</span>
+        </h2>
+        <button id="closeFriendsBtn" class="pill-btn w-8 h-8 flex items-center justify-center text-zinc-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="flex gap-1 bg-zinc-900 p-1 rounded-xl mb-4 border border-white/5">
+        <button id="frTabList" type="button" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white">Friends</button>
+        <button id="frTabReqs" type="button" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white relative">
+          Requests <span id="frReqBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[10px]">0</span>
+        </button>
+      </div>
+
+      <div id="frListPane" class="space-y-2 max-h-[55vh] overflow-y-auto scrollbar-thin"></div>
+      <div id="frReqsPane" class="hidden space-y-2 max-h-[55vh] overflow-y-auto scrollbar-thin"></div>
+    </div>
+  </div>
+
+  <!-- Private 1-on-1 DM Drawer -->
+  <aside id="dmDrawer" class="chat-drawer hidden" style="z-index: 90;">
+    <div class="flex items-center justify-between p-4 border-b border-white/10">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="dmAvatar" class="w-8 h-8 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center text-xs font-bold border border-white/10 flex-shrink-0"></div>
+        <div class="min-w-0">
+          <h3 id="dmTitle" class="text-sm font-bold text-white truncate">Private Chat</h3>
+          <p class="text-[10px] text-emerald-400">Direct message (only you two)</p>
+        </div>
+      </div>
+      <button id="closeDmBtn" class="pill-btn w-8 h-8 flex items-center justify-center text-zinc-400">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div id="dmMessages" class="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin"></div>
+    <form id="dmForm" class="p-3 border-t border-white/10 flex gap-2">
+      <input id="dmInput" type="text" maxlength="300" placeholder="Send private message..." class="flex-1 !py-2.5" />
+      <button type="submit" class="w-10 h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-white flex items-center justify-center flex-shrink-0">
+        <i data-lucide="send" class="w-4 h-4"></i>
+      </button>
+    </form>
+  </aside>
+
+  <!-- Hidden Quran Audio & YouTube Background Player -->
+  <audio id="quranAudioEl" preload="none"></audio>
+  <div id="quranYtHost" style="position:fixed;width:1px;height:1px;left:-9999px;top:-9999px;opacity:0;pointer-events:none;"></div>
+
+  <!-- Quran Background Player Modal -->
+  <div id="quranModal" class="modal-backdrop hidden">
+    <div class="modal-panel space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="book-open" class="w-5 h-5 text-emerald-400"></i>
+          <span>Quran Player</span>
+        </h2>
+        <button id="closeQuranBtn" class="pill-btn w-8 h-8 flex items-center justify-center text-zinc-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Mode: Only me vs Everyone in room (Everyone in room hidden unless inside a room!) -->
+      <div id="quranScopeWrap" class="flex gap-1 bg-zinc-900 p-1 rounded-xl border border-white/5">
+        <button id="quranScopeMe" type="button" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition">Only for me</button>
+        <button id="quranScopeRoom" type="button" class="hidden flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white transition">Everyone in room</button>
+      </div>
+
+      <!-- Template (from untitled.html: Al-Mu'minun, Al-Furqan Ibrahim Idris, Taha Ahmed Khadr) -->
+      <div>
+        <button id="quranTemplateToggleBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/60 border border-emerald-500/40 text-emerald-200 text-xs font-semibold flex items-center justify-between">
+          <span>Template</span>
+          <span id="quranTemplateArrow">▼</span>
+        </button>
+        <div id="quranTemplatePanel" class="hidden mt-2 space-y-1.5 bg-zinc-900/80 border border-emerald-500/20 rounded-xl p-2" dir="rtl">
+          <button type="button" class="quran-tpl-btn w-full text-right px-3 py-2 rounded-lg bg-emerald-900/35 hover:bg-emerald-800/50 text-xs text-white flex items-center justify-between" data-url="https://server11.mp3quran.net/yasser/023.mp3" data-label="سورة المؤمنون — الشيخ ياسر الدوسري">
+            <span>سورة المؤمنون — الشيخ ياسر الدوسري</span><span>▶</span>
+          </button>
+          <button type="button" class="quran-tpl-btn w-full text-right px-3 py-2 rounded-lg bg-emerald-900/35 hover:bg-emerald-800/50 text-xs text-white flex items-center justify-between" data-url="audio/furqan_ibrahim.mp3" data-label="سورة الفرقان — الشيخ إبراهيم إدريس">
+            <span>سورة الفرقان — الشيخ إبراهيم إدريس</span><span>▶</span>
+          </button>
+          <button type="button" class="quran-tpl-btn w-full text-right px-3 py-2 rounded-lg bg-emerald-900/35 hover:bg-emerald-800/50 text-xs text-white flex items-center justify-between" data-url="audio/taha_ahmed.mp3" data-label="سورة طه — الشيخ أحمد خضر">
+            <span>سورة طه — الشيخ أحمد خضر</span><span>▶</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Reciter Search & Select -->
+      <div class="space-y-1.5">
+        <label class="text-xs text-zinc-400 block">Reciter</label>
+        <input id="quranReciterSearch" type="text" placeholder="Search reciter name (Arabic)..." class="text-xs !py-2" dir="rtl" />
+        <select id="quranReciterSelect" class="text-xs" dir="rtl">
+          <option value="">Loading reciters...</option>
+        </select>
+      </div>
+
+      <!-- Surah Search & Select -->
+      <div class="space-y-1.5">
+        <label class="text-xs text-zinc-400 block">Surah</label>
+        <input id="quranSurahSearch" type="text" placeholder="Search surah..." class="text-xs !py-2" dir="rtl" />
+        <select id="quranSurahSelect" class="text-xs" dir="rtl">
+          <option value="">Loading surahs...</option>
+        </select>
+      </div>
+
+      <!-- Play / Pause / Stop & Volume -->
+      <div class="flex items-center gap-2">
+        <button id="quranPlayBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center justify-center gap-2">
+          <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+          <span id="quranPlayBtnText">Play</span>
+        </button>
+        <button id="quranStopBtn" type="button" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-sm">
+          Stop
+        </button>
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs text-zinc-400 mb-1">
+          <span>Volume</span>
+          <span id="quranVolVal">70%</span>
+        </div>
+        <input id="quranVolRange" type="range" min="0" max="100" value="70" class="w-full accent-emerald-500" />
+      </div>
+
+      <!-- Optional YouTube Recitation URL -->
+      <div class="pt-3 border-t border-white/10 space-y-2">
+        <label class="text-xs font-semibold text-zinc-300 block">Or Play from YouTube URL</label>
+        <div class="flex gap-2">
+          <input id="quranYtUrlInput" type="url" placeholder="https://youtu.be/... or youtube.com/watch?v=..." class="text-xs !py-2" />
+          <button id="quranPlayYtBtn" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold whitespace-nowrap">Play</button>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-zinc-300 pt-1 cursor-pointer select-none">
+          <input id="quranYtBgToggle" type="checkbox" class="w-4 h-4 accent-emerald-500" />
+          <span>Show YouTube video as timer background</span>
+        </label>
+        <div class="flex gap-2 pt-1">
+          <button id="quranYtMuteBtn" type="button" class="flex-1 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-200 text-xs font-medium flex items-center justify-center gap-1.5">
+            <i data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+            <span id="quranYtMuteText">Mute Video Sound</span>
+          </button>
+          <button id="quranResetBgBtn" type="button" class="flex-1 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-200 text-xs font-medium">
+            Reset Background
+          </button>
+        </div>
+      </div>
+
+      <p id="quranNowPlaying" class="text-[11px] text-emerald-300 text-center hidden"></p>
+    </div>
+  </div>
+
   <!-- Main Application Script -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -1014,7 +1499,19 @@
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
     const BASE_SITE_URL = "https://onlyomar46441-creator.github.io/Color/timer.html";
-    const NEW_RECORD_YT_ID = "6y7o-C_4-cU";
+    // Custom media file paths (place these files next to timer.html on GitHub Pages, or choose them in Settings)
+    let APPLAUSE_AUDIO_URL = "applause.mp3";
+    let POP_AUDIO_URL = "pop.mp3";
+    let BUBBLE_AUDIO_URL = "BUBBLE.mp3";
+    let FIRE_AUDIO_URL = "fire.mp3";
+    let THUNDER_AUDIO_URL = "thunder.mp3";
+    let NEW_RECORD_VIDEO_URL = "new-record.mp4";
+    let activeApplauseAudio = null;
+    let activeFireAudio = null;
+    let activeThunderAudio = null;
+    let newRecordLocked = false;
+    const REAL_ROSE_IMG = new Image();
+    REAL_ROSE_IMG.src = "data:image/png;base64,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";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDVNQCnx6ouxHcpKCH8vG5r3ph1MX3HjsU",
@@ -1164,13 +1661,24 @@
     let lbSortMode = "total"; // "total" | "best"
 
     let user = storage.get("focus_room_auth_session", null);
-    let prefs = storage.get("focus_room_prefs_v2", { sound: true, autoNext: false });
-    let bgPrefs = storage.get("focus_room_bg_v2", { type: "none", url: "", dim: 52 });
+    let prefs = storage.get("focus_room_prefs_v2", { sound: true, autoNext: false, flipMode: false });
+    let lastMinStr = "";
+    let lastSecStr = "";
+    let bgPrefs = storage.get("focus_room_bg_v2", { type: "none", url: "", dim: 52, uiOpacity: 88 });
+    let framePrefs = storage.get("focus_room_frame_v1", { colors: [], rgb: false, raw: "" });
+    let frameCycleInterval = null;
+    let frameCycleIdx = 0;
+    let knownMemberUids = new Set();
+    let initialMembersLoaded = false;
 
     let state = {
+      appMode: "timer", // "timer" | "stopwatch"
+      swRunning: false,
+      swStartMs: 0,
+      swElapsedSec: 0,
       inRoom: false,
       roomCode: null,
-      roomName: "Quick room",
+      roomName: "",
       ownerId: null,
       mode: "focus",
       status: "paused",
@@ -1371,7 +1879,10 @@
       $("accountDisplayNameInput").value = user.displayName || user.username;
       $("removePhotoBtn").classList.toggle("hidden", !user.avatarPhoto);
       $("accountBestText").textContent = `${Math.round((user.bestSessionSec || 0) / 60)} min`;
-      $("accountTotalText").textContent = `${Math.round((user.totalFocusSec || 0) / 60)} min`;
+      const totalSec = Number(user.totalFocusSec) || 0;
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      $("accountTotalText").textContent = `${hrs}h ${mins}m`;
       renderMembers();
     }
 
@@ -1407,13 +1918,27 @@
       $("bgDimRange").value = bgPrefs.dim ?? 52;
       $("bgDimVal").textContent = `${bgPrefs.dim ?? 52}%`;
 
+      const uiOp = bgPrefs.uiOpacity ?? 88;
+      document.documentElement.style.setProperty("--ui-opacity", (uiOp / 100).toFixed(2));
+      document.documentElement.style.setProperty("--btn-opacity", Math.min(1, uiOp / 100).toFixed(2));
+      $("uiOpacityRange").value = uiOp;
+      $("uiOpacityVal").textContent = `${uiOp}%`;
+
+      const ytBgEl = $("bgYtEl");
       imgEl.style.display = "none";
       vidEl.style.display = "none";
       vidEl.pause();
+      ytBgEl.style.display = "none";
+      if (bgPrefs.type !== "youtube") ytBgEl.src = "";
 
       if (!bgPrefs.url || bgPrefs.type === "none") return;
 
-      if (bgPrefs.type === "video") {
+      if (bgPrefs.type === "youtube") {
+        const ytId = extractYouTubeId(bgPrefs.url) || bgPrefs.url;
+        const wantSound = !!bgPrefs.unmuted;
+        ytBgEl.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&mute=${wantSound ? 0 : 1}&loop=1&playlist=${ytId}&controls=0&modestbranding=1&rel=0`;
+        ytBgEl.style.display = "block";
+      } else if (bgPrefs.type === "video") {
         vidEl.src = bgPrefs.url;
         vidEl.style.display = "block";
         vidEl.play().catch(() => {});
@@ -1423,12 +1948,49 @@
       }
     }
 
+    function applyFramePrefs() {
+      if (frameCycleInterval) { clearInterval(frameCycleInterval); frameCycleInterval = null; }
+      document.body.classList.remove("rgb-frame-active", "custom-frame-active");
+      $("rgbFrameToggle").checked = !!framePrefs.rgb;
+      $("frameColorInput").value = framePrefs.raw || "";
+
+      if (framePrefs.rgb) {
+        document.body.classList.add("rgb-frame-active");
+        return;
+      }
+
+      const list = Array.isArray(framePrefs.colors) ? framePrefs.colors.filter(Boolean) : [];
+      if (list.length === 0) {
+        document.documentElement.style.setProperty("--frame-color", "rgba(255, 255, 255, 0.08)");
+        return;
+      }
+
+      document.body.classList.add("custom-frame-active");
+      frameCycleIdx = 0;
+      document.documentElement.style.setProperty("--frame-color", list[0]);
+      if (list.length > 1) {
+        frameCycleInterval = setInterval(() => {
+          frameCycleIdx = (frameCycleIdx + 1) % list.length;
+          document.documentElement.style.setProperty("--frame-color", list[frameCycleIdx]);
+        }, 1600);
+      }
+    }
+
     // ================= RENDER TIMER & UI =================
     function formatMMSS(sec) {
       const s = Math.max(0, Math.ceil(sec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const remS = s % 60;
+      if (h > 0) {
+        return {
+          mm: `${h}:${String(m).padStart(2, "0")}`,
+          ss: String(remS).padStart(2, "0")
+        };
+      }
       return {
-        mm: String(Math.floor(s / 60)).padStart(2, "0"),
-        ss: String(s % 60).padStart(2, "0")
+        mm: String(m).padStart(2, "0"),
+        ss: String(remS).padStart(2, "0")
       };
     }
 
@@ -1438,23 +2000,62 @@
 
     function renderTimer() {
       let left = state.remainingSec;
-      if (state.status === "running" && state.endTime) {
+      if (state.appMode === "stopwatch") {
+        left = state.swElapsedSec + (state.swRunning ? (Date.now() - state.swStartMs) / 1000 : 0);
+      } else if (state.status === "running" && state.endTime) {
         left = Math.max(0, (state.endTime - Date.now()) / 1000);
       }
       const { mm, ss } = formatMMSS(left);
-      $("timerMin").textContent = mm;
-      $("timerSec").textContent = ss;
+      const updateFlipUnit = (unitId, topStaticId, botStaticId, topFlapId, botFlapId, prevVal, nextVal) => {
+        if (!prefs.flipMode) {
+          $(topStaticId).textContent = nextVal;
+          $(botStaticId).textContent = nextVal;
+          return;
+        }
+        if (!prevVal || prevVal === nextVal) {
+          $(topStaticId).textContent = nextVal;
+          $(botStaticId).textContent = nextVal;
+          $(topFlapId).textContent = nextVal;
+          $(botFlapId).textContent = nextVal;
+          return;
+        }
+        const unit = $(unitId);
+        // Set layers for real physical page fold: top-static=new, bot-static=old, top-flap=old, bot-flap=new
+        $(topStaticId).textContent = nextVal;
+        $(botStaticId).textContent = prevVal;
+        $(topFlapId).textContent = prevVal;
+        $(botFlapId).textContent = nextVal;
+        unit.classList.remove("is-flipping");
+        void unit.offsetWidth;
+        unit.classList.add("is-flipping");
+        setTimeout(() => {
+          $(botStaticId).textContent = nextVal;
+          unit.classList.remove("is-flipping");
+        }, 580);
+      };
+
+      updateFlipUnit("flipUnitMin", "timerMin", "minBotStatic", "minTopFlap", "minBotFlap", lastMinStr, mm);
+      updateFlipUnit("flipUnitSec", "timerSec", "secBotStatic", "secTopFlap", "secBotFlap", lastSecStr, ss);
+      lastMinStr = mm;
+      lastSecStr = ss;
       document.title = state.status === "running"
         ? `${mm}:${ss} · ${state.mode === "focus" ? "Focus" : "Break"} — Focus Room`
         : "Focus Room";
 
-      $("timerDisplay").classList.toggle("timer-running", state.status === "running");
+      const td = $("timerDisplay");
+      td.classList.toggle("timer-running", state.status === "running");
+      td.classList.toggle("break-mode", state.mode === "break");
+      td.classList.toggle("flip-mode", !!prefs.flipMode);
 
-      // Header
-      $("roomTitleText").textContent = state.inRoom ? (state.roomName || "Quick room") : "Quick room";
+      // Title: custom room name if set, otherwise "Focus" or "Break"
+      const customName = state.inRoom ? (state.roomName || "").trim() : "";
+      const hasCustomName = customName && customName.toLowerCase() !== "quick room";
+      const titleEl = $("roomTitleText");
+      titleEl.textContent = hasCustomName ? customName : (state.mode === "break" ? "Break" : "Focus");
+      titleEl.className = state.mode === "break" ? "text-emerald-400" : "text-white";
+
       $("roomCodeText").textContent = state.inRoom && state.roomCode ? state.roomCode : "SOLO";
       $("roomHubBtnLabel").textContent = state.inRoom && state.roomCode ? state.roomCode : "Rooms";
-      $("statusDot").className = "status-dot" + (state.mode === "break" ? " break" : "");
 
       // Mode badge
       const modeIcon = $("modeIcon");
@@ -1470,13 +2071,19 @@
       $("labelText").textContent = state.label || "No label";
 
       // Start <-> Pause exact toggle
+      const isRunningNow = state.appMode === "stopwatch" ? state.swRunning : (state.status === "running");
       const spIcon = $("startPauseIcon");
-      if (state.status === "running") {
+      if (isRunningNow) {
         $("startPauseText").textContent = "Pause";
         spIcon.setAttribute("data-lucide", "pause");
       } else {
         $("startPauseText").textContent = "Start";
         spIcon.setAttribute("data-lucide", "play");
+      }
+      $("stopwatchToggleLabel").textContent = state.appMode === "stopwatch" ? "Timer" : "Stopwatch";
+      if (state.appMode === "stopwatch") {
+        $("roomTitleText").textContent = "Stopwatch";
+        $("roomTitleText").className = "text-sky-300";
       }
 
       $("timerHint").textContent = state.status === "running"
@@ -1506,13 +2113,17 @@
         </div>
       `).join("");
 
-      $("membersCountText").textContent = state.inRoom ? `${arr.length}/5 here` : "1/5 here";
+      if (arr.length <= 1) {
+        $("membersCountText").textContent = "Room members: 1 ( Y O U )";
+      } else {
+        $("membersCountText").textContent = `Room members: ${arr.length}`;
+      }
 
       expanded.innerHTML = arr.map((m) => {
         const isOwner = state.inRoom && m.uid === state.ownerId;
         const isMe = user && m.uid === user.uid;
         return `
-          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 text-xs">
+          <div class="room-member-profile flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer text-xs" data-uid="${escapeHtml(m.uid)}">
             <div class="flex items-center gap-2 min-w-0">
               <div class="w-7 h-7 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center text-[10px] font-bold flex-shrink-0">
                 ${avatarHTML(m)}
@@ -1525,6 +2136,9 @@
           </div>
         `;
       }).join("");
+      expanded.querySelectorAll(".room-member-profile").forEach((el) => {
+        el.addEventListener("click", () => openUserProfile(el.getAttribute("data-uid")));
+      });
     }
 
     function renderChat() {
@@ -1564,6 +2178,10 @@
     function startTickLoop() {
       if (tickInterval) clearInterval(tickInterval);
       tickInterval = setInterval(() => {
+        if (state.appMode === "stopwatch") {
+          if (state.swRunning) renderTimer();
+          return;
+        }
         if (state.status !== "running" || !state.endTime) return;
         const left = (state.endTime - Date.now()) / 1000;
         if (left <= 0) {
@@ -1587,6 +2205,17 @@
 
     function toggleStartPause() {
       unlockAudio();
+      if (state.appMode === "stopwatch") {
+        if (state.swRunning) {
+          state.swElapsedSec += (Date.now() - state.swStartMs) / 1000;
+          state.swRunning = false;
+        } else {
+          state.swStartMs = Date.now();
+          state.swRunning = true;
+        }
+        renderTimer();
+        return;
+      }
       if (state.status === "running") {
         const left = state.endTime ? Math.max(0, Math.round((state.endTime - Date.now()) / 1000)) : state.remainingSec;
         state.status = "paused";
@@ -1606,6 +2235,12 @@
     }
 
     function resetTimer() {
+      if (state.appMode === "stopwatch") {
+        state.swRunning = false;
+        state.swElapsedSec = 0;
+        renderTimer();
+        return;
+      }
       const dur = getCurrentDurationSec();
       state.status = "paused";
       state.remainingSec = dur;
@@ -1697,10 +2332,12 @@
 
     async function createRoom() {
       if (!user) return;
-      const roomName = $("newRoomNameInput").value.trim() || "Quick room";
-      const focusMin = Math.max(1, Math.min(180, Number($("newRoomFocusInput").value) || 25));
+      const roomName = $("newRoomNameInput").value.trim();
+      const focusHrs = Math.max(0, Number($("newRoomFocusHoursInput").value) || 0);
+      const focusMinsOnly = Math.max(0, Number($("newRoomFocusInput").value) || 0);
+      const focusMin = Math.max(1, focusHrs * 60 + focusMinsOnly);
       const breakMin = Math.max(1, Math.min(60, Number($("newRoomBreakInput").value) || 5));
-      const rounds = Math.max(1, Math.min(12, Number($("newRoomRoundsInput").value) || 4));
+      const rounds = Math.max(1, Number($("newRoomRoundsInput").value) || 4);
       const code = generateRoomCode();
 
       const data = {
@@ -1749,7 +2386,7 @@
       clearRoomListeners();
       state.inRoom = true;
       state.roomCode = code;
-      state.roomName = data ? data.roomName : "Quick room";
+      state.roomName = data ? (data.roomName || "") : "";
       state.ownerId = data ? data.ownerId : (user ? user.uid : "me");
       state.mode = data ? data.mode : "focus";
       state.status = data ? data.status : "paused";
@@ -1763,6 +2400,8 @@
       state.members = {};
       state.messages = {};
       state.unreadCount = 0;
+      knownMemberUids = new Set();
+      initialMembersLoaded = false;
 
       setUrlRoomCode(code);
       $("roomHubModal").classList.add("hidden");
@@ -1785,7 +2424,7 @@
             return;
           }
           const d = snap.val();
-          state.roomName = d.roomName || "Quick room";
+          state.roomName = d.roomName || "";
           state.ownerId = d.ownerId || state.ownerId;
           state.mode = d.mode || "focus";
           state.status = d.status || "paused";
@@ -1796,7 +2435,26 @@
           state.remainingSec = typeof d.remainingSec === "number" ? d.remainingSec : state.focusDurationSec;
           state.endTime = d.endTime || null;
           state.label = d.label || "No label";
-          state.members = d.members || {};
+          const nextMembers = d.members || {};
+          if (initialMembersLoaded) {
+            Object.keys(nextMembers).forEach((uid) => {
+              if (!knownMemberUids.has(uid) && (!user || uid !== user.uid)) {
+                const nm = nextMembers[uid].displayName || nextMembers[uid].username || "A new member";
+                showToast(`${nm} joined the room!`, 3500);
+              }
+            });
+          }
+          knownMemberUids = new Set(Object.keys(nextMembers));
+          initialMembersLoaded = true;
+          state.members = nextMembers;
+
+          // Sync Quran background player if broadcast to everyone in room
+          if (d.quran && d.quran.updatedAt && d.quran.updatedAt !== lastSyncedQuranTs) {
+            lastSyncedQuranTs = d.quran.updatedAt;
+            if (!user || d.quran.startedBy !== user.uid) {
+              applyRemoteQuranState(d.quran);
+            }
+          }
 
           const prevC = Object.keys(state.messages || {}).length;
           state.messages = d.messages || {};
@@ -1818,7 +2476,7 @@
     function resetToSolo() {
       state.inRoom = false;
       state.roomCode = null;
-      state.roomName = "Quick room";
+      state.roomName = "";
       state.ownerId = null;
       state.status = "paused";
       state.endTime = null;
@@ -1906,43 +2564,76 @@
         return;
       }
 
+      const fmtHM = (sec) => {
+        const s = Math.max(0, Math.round(sec || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        return `${h}h ${m}m`;
+      };
+
+      const podiumEl = $("leaderboardPodium");
+      const getVal = (acc) => lbSortMode === "best" ? (acc.bestSessionSec || 0) : (acc.totalFocusSec || 0);
+      const first = accounts[0];
+      const second = accounts[1];
+      const third = accounts[2];
+
+      const renderPodiumSlot = (acc, rank, pillarH, pillarColor, labelColor, behindText) => {
+        if (!acc) return '<div></div>';
+        return `
+          <div class="lb-profile-trigger flex flex-col items-center text-center cursor-pointer hover:opacity-90 transition" data-uid="${escapeHtml(acc.uid)}">
+            <div class="relative mb-1.5">
+              ${rank === 1 ? '<span class="absolute -top-4 left-1/2 -translate-x-1/2 text-sm">👑</span>' : ''}
+              <div class="w-12 h-12 rounded-full overflow-hidden bg-zinc-800 border-2 ${rank === 1 ? 'border-amber-400' : rank === 2 ? 'border-slate-300' : 'border-amber-700'} flex items-center justify-center text-xs font-bold shadow-lg">
+                ${avatarHTML(acc)}
+              </div>
+            </div>
+            <div class="text-xs font-semibold text-white truncate max-w-[100px]">${escapeHtml(acc.displayName || acc.username)}</div>
+            <div class="text-[11px] font-bold ${labelColor}">${fmtHM(getVal(acc))}</div>
+            <div class="text-[9px] text-zinc-400 mb-2">${rank === 1 ? '1st' : rank === 2 ? `2nd · ${behindText}` : `3rd · ${behindText}`}</div>
+            <div class="w-full max-w-[110px] ${pillarH} rounded-t-xl ${pillarColor} border-t-4 border-white/25 flex items-start justify-center pt-2 shadow-inner">
+              ${rank === 1 ? '<span class="text-lg">🏆</span>' : `<span class="text-sm font-black text-black/45">${rank}</span>`}
+            </div>
+          </div>
+        `;
+      };
+
+      const diff2 = first && second ? fmtHM(getVal(first) - getVal(second)) + " behind" : "";
+      const diff3 = first && third ? fmtHM(getVal(first) - getVal(third)) + " behind" : "";
+      podiumEl.innerHTML =
+        renderPodiumSlot(second, 2, "h-20", "bg-gradient-to-b from-slate-200 via-slate-400 to-slate-600", "text-slate-200", diff2) +
+        renderPodiumSlot(first, 1, "h-28", "bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600", "text-amber-300", "") +
+        renderPodiumSlot(third, 3, "h-16", "bg-gradient-to-b from-amber-500 via-amber-700 to-amber-900", "text-amber-500", diff3);
+
       listEl.innerHTML = accounts.map((acc, i) => {
         const rank = i + 1;
-        const valSec = lbSortMode === "best" ? (acc.bestSessionSec || 0) : (acc.totalFocusSec || 0);
-        const mins = Math.round(valSec / 60);
         const isMe = user && acc.uid === user.uid;
-
-        let rowClass = "bg-white/5 border border-white/5";
-        let badge = `<span class="w-7 text-center text-xs font-bold text-zinc-400">#${rank}</span>`;
-        if (rank === 1) {
-          rowClass = "rank-gold";
-          badge = `<span class="w-7 text-center text-base" title="1st Place">🥇</span>`;
-        } else if (rank === 2) {
-          rowClass = "rank-silver";
-          badge = `<span class="w-7 text-center text-base" title="2nd Place">🥈</span>`;
-        } else if (rank === 3) {
-          rowClass = "rank-bronze";
-          badge = `<span class="w-7 text-center text-base" title="3rd Place">🥉</span>`;
-        }
+        let rankBadge = `<span class="w-6 text-center text-xs font-medium text-zinc-400">${rank}</span>`;
+        if (rank === 1) rankBadge = `<span class="w-6 text-center text-sm" title="1st">👑</span>`;
+        else if (rank === 2) rankBadge = `<span class="w-6 text-center text-xs font-black text-slate-300">2</span>`;
+        else if (rank === 3) rankBadge = `<span class="w-6 text-center text-xs font-black text-amber-500">3</span>`;
 
         return `
-          <div class="flex items-center justify-between px-3 py-2.5 rounded-xl ${rowClass}">
-            <div class="flex items-center gap-2.5 min-w-0">
-              ${badge}
-              <div class="w-8 h-8 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center text-xs font-bold flex-shrink-0 border border-white/10">
+          <div class="lb-profile-trigger flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-white/10 transition ${isMe ? 'bg-white/5' : ''}" data-uid="${escapeHtml(acc.uid)}">
+            <div class="flex items-center gap-3 min-w-0">
+              ${rankBadge}
+              <div class="w-8 h-8 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center text-[11px] font-bold flex-shrink-0 border border-white/10">
                 ${avatarHTML(acc)}
               </div>
               <div class="min-w-0">
-                <div class="text-sm font-semibold text-white truncate">${escapeHtml(acc.displayName || acc.username)} ${isMe ? "<span class='text-[10px] text-orange-400'>(You)</span>" : ""}</div>
-                <div class="text-[10px] text-zinc-400">${acc.sessionsCompleted || 0} sessions</div>
+                <div class="text-xs font-semibold text-white truncate">${escapeHtml(acc.displayName || acc.username)} ${isMe ? "<span class='text-[10px] text-orange-400'>(You)</span>" : ""}</div>
+                <div class="text-[10px] text-zinc-500">${acc.sessionsCompleted || 0} sessions</div>
               </div>
             </div>
-            <div class="text-sm font-bold ${rank === 1 ? "text-amber-300" : rank === 2 ? "text-slate-200" : rank === 3 ? "text-amber-500" : "text-zinc-200"} whitespace-nowrap">
-              ${mins} min
+            <div class="text-xs font-bold ${rank === 1 ? 'text-amber-300' : rank === 2 ? 'text-slate-200' : rank === 3 ? 'text-amber-500' : 'text-zinc-200'} whitespace-nowrap">
+              ${fmtHM(getVal(acc))}
             </div>
           </div>
         `;
       }).join("");
+
+      document.querySelectorAll(".lb-profile-trigger").forEach((el) => {
+        el.addEventListener("click", () => openUserProfile(el.getAttribute("data-uid")));
+      });
     }
 
     // ================= SOUND ENGINE (WEB AUDIO SYNTH) =================
@@ -1967,34 +2658,44 @@
       return buf;
     }
 
-    // Size-scaled balloon pop (smaller = higher sharp pop, bigger = deeper boom)
-    function playBalloonPopSound(sizeNorm = 0.5) {
+    // Plays custom pop audio file for every popped balloon/bubble
+    function playBalloonPopSound() {
       if (!prefs.sound) return;
-      unlockAudio();
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const baseFreq = 260 - sizeNorm * 140; // big=120Hz, small=260Hz
+      try {
+        const a = new Audio(POP_AUDIO_URL);
+        a.volume = 1.0;
+        a.play().catch(() => {});
+      } catch {}
+    }
 
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(baseFreq * 2.2, now);
-      osc.frequency.exponentialRampToValueAtTime(45, now + 0.08 + sizeNorm * 0.05);
-      g.gain.setValueAtTime(0.28 + sizeNorm * 0.22, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.09 + sizeNorm * 0.06);
-      osc.connect(g); g.connect(audioCtx.destination);
-      osc.start(now); osc.stop(now + 0.16);
+    // Preloaded BUBBLE.mp3 that automatically skips the first 80% silence so pops play INSTANTLY!
+    const bubblePreload = new Audio(BUBBLE_AUDIO_URL);
+    bubblePreload.preload = "auto";
+    let bubbleStartOffset = 0.78;
+    bubblePreload.addEventListener("loadedmetadata", () => {
+      if (isFinite(bubblePreload.duration) && bubblePreload.duration > 0) {
+        bubbleStartOffset = bubblePreload.duration * 0.8;
+      }
+    });
 
-      const n = audioCtx.createBufferSource();
-      n.buffer = createNoiseBuffer(0.12);
-      const filt = audioCtx.createBiquadFilter();
-      filt.type = "bandpass";
-      filt.frequency.value = 1800 - sizeNorm * 900;
-      const ng = audioCtx.createGain();
-      ng.gain.setValueAtTime(0.35 + sizeNorm * 0.2, now);
-      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.06 + sizeNorm * 0.04);
-      n.connect(filt); filt.connect(ng); ng.connect(audioCtx.destination);
-      n.start(now);
+    function playBubblePopFile() {
+      if (!prefs.sound) return;
+      try {
+        const a = new Audio(BUBBLE_AUDIO_URL);
+        a.volume = 1.0;
+        const jumpAndPlay = () => {
+          try {
+            const target = (isFinite(a.duration) && a.duration > 0) ? a.duration * 0.8 : bubbleStartOffset;
+            a.currentTime = target;
+          } catch {}
+          a.play().catch(() => {});
+        };
+        if (a.readyState >= 1) jumpAndPlay();
+        else {
+          a.addEventListener("loadedmetadata", jumpAndPlay, { once: true });
+          a.load();
+        }
+      } catch {}
     }
 
     function playBubbleSpawnSound(sizeNorm = 0.5) {
@@ -2051,60 +2752,39 @@
       });
     }
 
-    // Audience applause sound for Roses
+    // Plays custom applause audio file for 8 seconds (synced with Roses animation)
     function playApplauseSound() {
       if (!prefs.sound) return;
-      unlockAudio();
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      for (let i = 0; i < 38; i++) {
-        const t = now + Math.random() * 2.4;
-        const n = audioCtx.createBufferSource();
-        n.buffer = createNoiseBuffer(0.09);
-        const filt = audioCtx.createBiquadFilter();
-        filt.type = "bandpass";
-        filt.frequency.value = 950 + Math.random() * 1400;
-        filt.Q.value = 1.6;
-        const g = audioCtx.createGain();
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(0.11 + Math.random() * 0.08, t + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.07 + Math.random() * 0.04);
-        n.connect(filt); filt.connect(g); g.connect(audioCtx.destination);
-        n.start(t);
+      stopApplauseSound();
+      if (activeThunderAudio) { try { activeThunderAudio.pause(); activeThunderAudio.currentTime = 0; } catch {} activeThunderAudio = null; }
+      try {
+        activeApplauseAudio = new Audio(APPLAUSE_AUDIO_URL);
+        activeApplauseAudio.volume = 1.0;
+        activeApplauseAudio.currentTime = 0;
+        activeApplauseAudio.play().catch(() => {});
+        setTimeout(() => stopApplauseSound(), 8000);
+      } catch {}
+    }
+
+    function stopApplauseSound() {
+      if (activeApplauseAudio) {
+        try {
+          activeApplauseAudio.pause();
+          activeApplauseAudio.currentTime = 0;
+        } catch {}
+        activeApplauseAudio = null;
       }
     }
 
-    // Strong rolling thunder
+    // Plays custom thunder.mp3 audio file
     function playThunderSound() {
       if (!prefs.sound) return;
-      unlockAudio();
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      // Sharp crack
-      const crack = audioCtx.createBufferSource();
-      crack.buffer = createNoiseBuffer(0.35);
-      const hp = audioCtx.createBiquadFilter();
-      hp.type = "highpass";
-      hp.frequency.value = 1200;
-      const cg = audioCtx.createGain();
-      cg.gain.setValueAtTime(0.65, now);
-      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-      crack.connect(hp); hp.connect(cg); cg.connect(audioCtx.destination);
-      crack.start(now);
-
-      // Rolling deep boom
-      const boom = audioCtx.createBufferSource();
-      boom.buffer = createNoiseBuffer(3.2);
-      const lp = audioCtx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.setValueAtTime(220, now);
-      lp.frequency.exponentialRampToValueAtTime(65, now + 2.8);
-      const bg = audioCtx.createGain();
-      bg.gain.setValueAtTime(0.01, now);
-      bg.gain.linearRampToValueAtTime(0.85, now + 0.08);
-      bg.gain.exponentialRampToValueAtTime(0.001, now + 3.0);
-      boom.connect(lp); lp.connect(bg); bg.connect(audioCtx.destination);
-      boom.start(now);
+      try {
+        activeThunderAudio = new Audio(THUNDER_AUDIO_URL);
+        activeThunderAudio.volume = 1.0;
+        activeThunderAudio.currentTime = 0;
+        activeThunderAudio.play().catch(() => {});
+      } catch {}
     }
 
     function playExplosionSound() {
@@ -2112,49 +2792,74 @@
       unlockAudio();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const og = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(140, now);
-      osc.frequency.exponentialRampToValueAtTime(24, now + 0.9);
-      og.gain.setValueAtTime(0.75, now);
-      og.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
-      osc.connect(og); og.connect(audioCtx.destination);
-      osc.start(now); osc.stop(now + 1.05);
 
-      const n = audioCtx.createBufferSource();
-      n.buffer = createNoiseBuffer(2.0);
+      // Compressor so we can push massive loudness safely without ugly clipping
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 3;
+      comp.ratio.value = 12;
+      comp.attack.value = 0.002;
+      comp.release.value = 0.25;
+      const boost = audioCtx.createGain();
+      boost.gain.value = 3.4;
+      comp.connect(boost);
+      boost.connect(audioCtx.destination);
+
+      // Sub-bass shockwave punch
+      const sub = audioCtx.createOscillator();
+      const sg = audioCtx.createGain();
+      sub.type = "sine";
+      sub.frequency.setValueAtTime(175, now);
+      sub.frequency.exponentialRampToValueAtTime(20, now + 1.25);
+      sg.gain.setValueAtTime(1.0, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+      sub.connect(sg); sg.connect(comp);
+      sub.start(now); sub.stop(now + 1.4);
+
+      // Sharp initial blast crack
+      const crack = audioCtx.createBufferSource();
+      crack.buffer = createNoiseBuffer(0.4);
+      const cg = audioCtx.createGain();
+      cg.gain.setValueAtTime(1.0, now);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      crack.connect(cg); cg.connect(comp);
+      crack.start(now);
+
+      // Huge rolling low-end explosion roar & debris tail
+      const roar = audioCtx.createBufferSource();
+      roar.buffer = createNoiseBuffer(2.8);
       const lp = audioCtx.createBiquadFilter();
       lp.type = "lowpass";
-      lp.frequency.setValueAtTime(650, now);
-      lp.frequency.exponentialRampToValueAtTime(90, now + 1.8);
-      const ng = audioCtx.createGain();
-      ng.gain.setValueAtTime(0.75, now);
-      ng.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
-      n.connect(lp); lp.connect(ng); ng.connect(audioCtx.destination);
-      n.start(now);
+      lp.frequency.setValueAtTime(1100, now);
+      lp.frequency.exponentialRampToValueAtTime(75, now + 2.5);
+      const rg = audioCtx.createGain();
+      rg.gain.setValueAtTime(1.0, now);
+      rg.gain.exponentialRampToValueAtTime(0.001, now + 2.7);
+      roar.connect(lp); lp.connect(rg); rg.connect(comp);
+      roar.start(now);
     }
 
+    // Plays custom fire.mp3 audio file looping while fire is active
     function startFireSound() {
       if (!prefs.sound) return;
       stopFireSound();
-      unlockAudio();
-      if (!audioCtx) return;
-      const src = audioCtx.createBufferSource();
-      src.buffer = createNoiseBuffer(2.0);
-      src.loop = true;
-      const filt = audioCtx.createBiquadFilter();
-      filt.type = "bandpass";
-      filt.frequency.value = 320;
-      filt.Q.value = 0.7;
-      const gain = audioCtx.createGain();
-      gain.gain.value = 0.28;
-      src.connect(filt); filt.connect(gain); gain.connect(audioCtx.destination);
-      src.start();
-      activeFireNoise = { src, gain };
+      try {
+        activeFireAudio = new Audio(FIRE_AUDIO_URL);
+        activeFireAudio.loop = true;
+        activeFireAudio.volume = 1.0;
+        activeFireAudio.currentTime = 0;
+        activeFireAudio.play().catch(() => {});
+      } catch {}
     }
 
     function stopFireSound() {
+      if (activeFireAudio) {
+        try {
+          activeFireAudio.pause();
+          activeFireAudio.currentTime = 0;
+        } catch {}
+        activeFireAudio = null;
+      }
       if (activeFireNoise) {
         try { activeFireNoise.src.stop(); } catch {}
         activeFireNoise = null;
@@ -2182,28 +2887,6 @@
         try { activeHissGain.src.stop(); } catch {}
         activeHissGain = null;
       }
-    }
-
-    function playNewRecordFanfare() {
-      if (!prefs.sound) return;
-      unlockAudio();
-      // Load hidden YouTube iframe for user's requested audio URL
-      const host = $("ytAudioHost");
-      host.innerHTML = `<iframe width="1" height="1" src="https://www.youtube.com/embed/${NEW_RECORD_YT_ID}?autoplay=1&enablejsapi=1" allow="autoplay" frameborder="0"></iframe>`;
-      // Also play subtle fallback chime only if needed
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.value = f;
-        g.gain.setValueAtTime(0.001, now + i * 0.11);
-        g.gain.exponentialRampToValueAtTime(0.14, now + i * 0.11 + 0.04);
-        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.55);
-        osc.connect(g); g.connect(audioCtx.destination);
-        osc.start(now + i * 0.11); osc.stop(now + i * 0.11 + 0.6);
-      });
     }
 
     // ================= 7 FULL-SCREEN INTERACTIVE FX ENGINE =================
@@ -2294,23 +2977,26 @@
       } else if (name === "poppers" || name === "roses") {
         if (name === "poppers") playPartyPopperSound();
         else playApplauseSound();
-        const count = name === "poppers" ? 130 : 75;
+        const count = name === "poppers" ? 130 : 42;
         const colors = ["#ff7a29", "#fbbf24", "#ec4899", "#38bdf8", "#22c55e", "#a855f7"];
         for (let i = 0; i < count; i++) {
           const fromLeft = i % 2 === 0;
           const angle = fromLeft
-            ? (-Math.PI * 0.42 + Math.random() * 0.65)
-            : (-Math.PI * 0.58 - Math.random() * 0.65);
-          const spd = 8 + Math.random() * 12;
+            ? (-Math.PI * 0.36 + Math.random() * 0.36)
+            : (-Math.PI * 0.64 - Math.random() * 0.36);
+          const spd = name === "roses"
+            ? (3.6 + Math.random() * 3.8)
+            : (8 + Math.random() * 12);
           fxItems.push({
-            x: fromLeft ? -10 : W + 10,
-            y: H * (0.55 + Math.random() * 0.35),
+            x: fromLeft ? -45 : W + 45,
+            y: H * (0.58 + Math.random() * 0.28),
             vx: Math.cos(angle) * spd,
-            vy: Math.sin(angle) * spd - 2,
+            vy: Math.sin(angle) * spd - (name === "roses" ? 1.8 : 2),
             rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.22,
-            size: name === "roses" ? (20 + Math.random() * 14) : (6 + Math.random() * 8),
-            color: colors[i % colors.length]
+            vrot: (Math.random() - 0.5) * (name === "roses" ? 0.028 : 0.22),
+            size: name === "roses" ? (26 + Math.random() * 10) : (6 + Math.random() * 8),
+            color: colors[i % colors.length],
+            delayMs: name === "roses" ? Math.floor(i / 2) * 240 + Math.random() * 90 : 0
           });
         }
       } else if (name === "lightning") {
@@ -2380,22 +3066,23 @@
         startFireSound();
         const ext = $("extinguisherBtn");
         ext.style.left = "";
-        ext.style.top = "";
+        ext.style.bottom = "";
+        ext.style.top = "24px";
         ext.style.right = "24px";
-        ext.style.bottom = "24px";
         ext.classList.remove("hidden");
         showToast("Drag the fire extinguisher to put out the flames!", 3500);
-        const cols = Math.max(8, Math.floor(W / 65));
+        const cols = Math.max(12, Math.floor(W / 44));
         for (let i = 0; i < cols; i++) {
           fireZones.push({
             x: (i + 0.5) * (W / cols),
-            width: W / cols + 16,
-            intensity: 1.0 // 1 = roaring, 0 = extinguished
+            width: W / cols + 26,
+            intensity: 1.0,
+            seed: Math.random() * 100
           });
         }
       }
 
-      const maxDur = name === "fire" ? 60000 : name === "balloons" || name === "bubbles" ? 9500 : 4200;
+      const maxDur = name === "fire" ? 60000 : name === "balloons" || name === "bubbles" ? 9500 : name === "roses" ? 11500 : 4200;
 
       function loop(now) {
         if (!fxType) return;
@@ -2458,14 +3145,37 @@
             ctx.restore();
           });
         } else if (fxType === "roses") {
+          let anyVisible = false;
+          const fallingPhase = elapsed > 6000;
           fxItems.forEach((p) => {
-            p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.vx *= 0.99; p.rot += p.vrot;
-            ctx.save();
-            ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-            ctx.font = `${p.size}px sans-serif`;
-            ctx.fillText("🌹", -p.size / 2, p.size / 2);
-            ctx.restore();
+            if (elapsed < (p.delayMs || 0)) {
+              if (!fallingPhase) anyVisible = true;
+              return;
+            }
+            p.x += p.vx;
+            p.y += p.vy;
+            // Near end of 8s applause, gently increase gravity so roses fall naturally off screen
+            p.vy += fallingPhase ? 0.14 : 0.052;
+            p.vx *= fallingPhase ? 0.98 : 0.994;
+            p.rot += p.vrot * (fallingPhase ? 1.35 : 1);
+
+            if (p.y < H + 160 && p.x > -200 && p.x < W + 200) {
+              anyVisible = true;
+            }
+
+            if (REAL_ROSE_IMG.complete && REAL_ROSE_IMG.naturalWidth > 0) {
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              const drawSize = p.size * 4.0;
+              ctx.drawImage(REAL_ROSE_IMG, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+              ctx.restore();
+            }
           });
+          if (fallingPhase && !anyVisible) {
+            stopAllFx();
+            return;
+          }
         } else if (fxType === "lightning") {
           fxItems.forEach((bolt) => {
             bolt.life -= 0.025;
@@ -2498,19 +3208,60 @@
           });
         } else if (fxType === "fire") {
           let totalIntensity = 0;
+          const t = elapsed * 0.004;
+
+          // Warm floor ambient glow
+          const glow = ctx.createLinearGradient(0, H, 0, H - 290);
+          glow.addColorStop(0, "rgba(255, 110, 20, 0.34)");
+          glow.addColorStop(0.55, "rgba(220, 45, 10, 0.14)");
+          glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, H - 290, W, 290);
+
+          // Layered flickering flame tongues
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
           fireZones.forEach((z) => {
             totalIntensity += z.intensity;
-            if (z.intensity <= 0.04) return;
-            const flameH = (110 + Math.sin(elapsed * 0.012 + z.x) * 35) * z.intensity;
-            const g = ctx.createRadialGradient(z.x, H, 10, z.x, H - flameH * 0.45, Math.max(20, z.width * 0.95));
-            g.addColorStop(0, `rgba(254, 240, 138, ${0.95 * z.intensity})`);
-            g.addColorStop(0.45, `rgba(249, 115, 22, ${0.85 * z.intensity})`);
-            g.addColorStop(1, "rgba(220, 38, 38, 0)");
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.arc(z.x, H - flameH * 0.25, z.width * 0.95, 0, Math.PI * 2);
-            ctx.fill();
+            if (z.intensity <= 0.03) return;
+            const wave = Math.sin(t * 5.2 + z.seed) * 0.25 + Math.cos(t * 8.4 + z.seed * 1.7) * 0.15;
+            const sway = Math.sin(t * 3.1 + z.seed) * 16 * z.intensity;
+            const baseW = z.width * 0.72 * z.intensity;
+            const hOuter = (155 + wave * 90) * z.intensity;
+            const hMid = hOuter * 0.72;
+            const hCore = hOuter * 0.42;
+
+            const drawTongue = (h, w, colorTop, colorBot) => {
+              const grad = ctx.createLinearGradient(z.x, H, z.x + sway, H - h);
+              grad.addColorStop(0, colorBot);
+              grad.addColorStop(1, colorTop);
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.moveTo(z.x - w, H + 6);
+              ctx.bezierCurveTo(z.x - w * 1.05, H - h * 0.45, z.x + sway * 0.4 - w * 0.35, H - h * 0.78, z.x + sway, H - h);
+              ctx.bezierCurveTo(z.x + sway * 0.4 + w * 0.35, H - h * 0.78, z.x + w * 1.05, H - h * 0.45, z.x + w, H + 6);
+              ctx.closePath();
+              ctx.fill();
+            };
+
+            drawTongue(hOuter, baseW * 1.05, "rgba(185, 28, 28, 0)", `rgba(220, 38, 38, ${0.65 * z.intensity})`);
+            drawTongue(hMid, baseW * 0.78, "rgba(249, 115, 22, 0.05)", `rgba(255, 130, 15, ${0.85 * z.intensity})`);
+            drawTongue(hCore, baseW * 0.45, "rgba(254, 249, 195, 0.15)", `rgba(255, 244, 180, ${0.95 * z.intensity})`);
+
+            // Rising glowing embers
+            if (Math.random() < 0.08 * z.intensity) {
+              popSparks.push({
+                x: z.x + (Math.random() - 0.5) * baseW,
+                y: H - hMid * (0.4 + Math.random() * 0.4),
+                vx: (Math.random() - 0.5) * 1.4,
+                vy: -(2.2 + Math.random() * 3.2),
+                r: 1.5 + Math.random() * 2.5,
+                life: 0.9,
+                color: Math.random() < 0.5 ? "#fde047" : "#fb923c"
+              });
+            }
           });
+          ctx.restore();
 
           // Emit white foam when dragging extinguisher
           if (isDraggingExt) {
@@ -2579,11 +3330,35 @@
       triggerEffectByName(pool[idx]);
     }
 
+    function closeNewRecordOverlay(force = false) {
+      if (newRecordLocked && !force) return;
+      newRecordLocked = false;
+      const vid = $("newRecordVideoEl");
+      if (vid) {
+        try { vid.pause(); vid.currentTime = 0; } catch {}
+      }
+      $("newRecordOverlay").classList.add("hidden");
+    }
+
     function triggerNewRecord(mins) {
       stopAllFx();
-      $("newRecordSub").textContent = `Longest session: ${mins} min`;
+      newRecordLocked = true;
+      $("closeNewRecordBtn").classList.add("hidden");
+      $("newRecordSub").textContent = `New record — ${mins} min`;
       $("newRecordOverlay").classList.remove("hidden");
-      playNewRecordFanfare();
+      const vid = $("newRecordVideoEl");
+      if (vid) {
+        if (vid.getAttribute("src") !== NEW_RECORD_VIDEO_URL) {
+          vid.setAttribute("src", NEW_RECORD_VIDEO_URL);
+        }
+        vid.currentTime = 0;
+        vid.muted = !prefs.sound;
+        vid.play().catch(() => {
+          // Unlock & reveal Close if video file is missing/blocked so user isn't stuck
+          newRecordLocked = false;
+          $("closeNewRecordBtn").classList.remove("hidden");
+        });
+      }
     }
 
     // Interactive popping for balloons & bubbles
@@ -2608,7 +3383,7 @@
           const bx = b.drawX || b.x;
           if (Math.hypot(px - bx, py - b.y) <= b.r * 1.35) {
             b.popped = true;
-            playBubblePopSound(b.sizeNorm);
+            playBubblePopFile();
             spawnPopBurst(bx, b.y, `hsl(${b.hue},95%,85%)`, 12);
             break;
           }
@@ -2648,9 +3423,9 @@
       extBtn.classList.remove("dragging");
       // Return smoothly to resting upright position
       extBtn.style.left = "";
-      extBtn.style.top = "";
+      extBtn.style.bottom = "";
+      extBtn.style.top = "24px";
       extBtn.style.right = "24px";
-      extBtn.style.bottom = "24px";
       if (!extHasDragged) {
         showToast("Drag the extinguisher to spray and extinguish the fire!");
       }
@@ -2668,6 +3443,14 @@
       $("openAccountBtn").addEventListener("click", () => {
         $("settingsModal").classList.remove("hidden");
         switchSettingsTab("account");
+      });
+      $("stopwatchToggleBtn").addEventListener("click", () => {
+        if (state.appMode === "timer") {
+          state.appMode = "stopwatch";
+        } else {
+          state.appMode = "timer";
+        }
+        renderTimer();
       });
       $("openLeaderboardBtn").addEventListener("click", () => {
         $("leaderboardModal").classList.remove("hidden");
@@ -2700,7 +3483,6 @@
       $("resetBtn").addEventListener("click", resetTimer);
       $("skipBtn").addEventListener("click", () => {
         advancePhase(false);
-        showToast(state.mode === "break" ? "Break time" : `Session ${state.round}`);
       });
       $("modeBadgeBtn").addEventListener("click", () => advancePhase(false));
 
@@ -2791,12 +3573,16 @@
 
       // Settings modal & tabs
       $("settingsBtn").addEventListener("click", () => {
-        $("settingFocusInput").value = Math.round(state.focusDurationSec / 60);
+        const totalFocusMin = Math.round(state.focusDurationSec / 60);
+        $("settingFocusHoursInput").value = Math.floor(totalFocusMin / 60);
+        $("settingFocusInput").value = totalFocusMin % 60;
         $("settingBreakInput").value = Math.round(state.breakDurationSec / 60);
         $("settingRoundsInput").value = state.totalRounds;
-        $("settingRoomNameInput").value = state.roomName;
+        $("settingRoomNameInput").value = state.roomName || "";
+        $("settingRoomNameWrap").classList.toggle("hidden", !state.inRoom);
         $("settingAutoNext").checked = !!prefs.autoNext;
         $("settingSound").checked = !!prefs.sound;
+        $("settingFlipMode").checked = !!prefs.flipMode;
         $("bgUrlInput").value = bgPrefs.url && bgPrefs.url.startsWith("http") ? bgPrefs.url : "";
         $("settingsModal").classList.remove("hidden");
       });
@@ -2806,12 +3592,15 @@
       });
 
       $("saveTimerSettingsBtn").addEventListener("click", () => {
-        const fm = Math.max(1, Math.min(180, Number($("settingFocusInput").value) || 25));
+        const fh = Math.max(0, Number($("settingFocusHoursInput").value) || 0);
+        const fMinOnly = Math.max(0, Number($("settingFocusInput").value) || 0);
+        const fm = Math.max(1, fh * 60 + fMinOnly);
         const bm = Math.max(1, Math.min(60, Number($("settingBreakInput").value) || 5));
-        const r = Math.max(1, Math.min(12, Number($("settingRoundsInput").value) || 4));
+        const r = Math.max(1, Number($("settingRoundsInput").value) || 4);
         const rn = $("settingRoomNameInput").value.trim() || state.roomName;
         prefs.autoNext = $("settingAutoNext").checked;
         prefs.sound = $("settingSound").checked;
+        prefs.flipMode = $("settingFlipMode").checked;
         storage.set("focus_room_prefs_v2", prefs);
 
         state.focusDurationSec = fm * 60;
@@ -2885,6 +3674,7 @@
           bgPrefs.type = "video";
           bgPrefs.url = URL.createObjectURL(file);
           applyBackground();
+      applyFramePrefs();
           showToast("Video background applied");
         } else {
           const reader = new FileReader();
@@ -2901,30 +3691,73 @@
       $("applyBgUrlBtn").addEventListener("click", () => {
         const url = $("bgUrlInput").value.trim();
         if (!url) return;
-        const isVid = /\.(mp4|webm|ogg)(\?|$)/i.test(url);
-        bgPrefs.type = isVid ? "video" : "image";
-        bgPrefs.url = url;
+        const ytId = extractYouTubeId(url);
+        if (ytId) {
+          bgPrefs.type = "youtube";
+          bgPrefs.url = ytId;
+          bgPrefs.unmuted = false;
+        } else {
+          const isVid = /\.(mp4|webm|ogg)(\?|$)/i.test(url);
+          bgPrefs.type = isVid ? "video" : "image";
+          bgPrefs.url = url;
+        }
         storage.set("focus_room_bg_v2", bgPrefs);
         applyBackground();
-        showToast("Background URL applied");
+        showToast(ytId ? "YouTube background applied (muted)" : "Background URL applied");
       });
       $("bgDimRange").addEventListener("input", (e) => {
         bgPrefs.dim = Number(e.target.value);
         storage.set("focus_room_bg_v2", bgPrefs);
         applyBackground();
       });
+      $("uiOpacityRange").addEventListener("input", (e) => {
+        bgPrefs.uiOpacity = Number(e.target.value);
+        storage.set("focus_room_bg_v2", bgPrefs);
+        applyBackground();
+      });
       $("resetBgBtn").addEventListener("click", () => {
-        bgPrefs = { type: "none", url: "", dim: 52 };
+        bgPrefs = { type: "none", url: "", dim: 52, uiOpacity: 88 };
         storage.set("focus_room_bg_v2", bgPrefs);
         $("bgUrlInput").value = "";
         applyBackground();
-        showToast("Background reset");
+        showToast("Background restored to default");
+      });
+      $("applyFrameColorBtn").addEventListener("click", () => {
+        const raw = $("frameColorInput").value.trim();
+        const hexMatches = raw.match(/#[0-9a-fA-F]{3,8}/g) || [];
+        if (hexMatches.length === 0) {
+          showToast("Enter valid hex color(s), e.g. #ff7a29");
+          return;
+        }
+        framePrefs.colors = hexMatches;
+        framePrefs.raw = raw;
+        framePrefs.rgb = false;
+        storage.set("focus_room_frame_v1", framePrefs);
+        applyFramePrefs();
+        showToast(hexMatches.length > 1 ? `Cycling ${hexMatches.length} frame colors` : "Frame color applied");
+      });
+      $("rgbFrameToggle").addEventListener("change", (e) => {
+        framePrefs.rgb = e.target.checked;
+        storage.set("focus_room_frame_v1", framePrefs);
+        applyFramePrefs();
+      });
+      $("resetFrameBtn").addEventListener("click", () => {
+        framePrefs = { colors: [], rgb: false, raw: "" };
+        storage.set("focus_room_frame_v1", framePrefs);
+        applyFramePrefs();
+        showToast("Frame restored to default");
       });
 
-      // New record dismiss
-      $("newRecordOverlay").addEventListener("click", () => {
-        $("newRecordOverlay").classList.add("hidden");
-        $("ytAudioHost").innerHTML = "";
+      // New record video: stay open after ending so user can take screenshot; show Close button only when ended
+      $("newRecordOverlay").addEventListener("contextmenu", (e) => e.preventDefault());
+      $("closeNewRecordBtn").addEventListener("click", () => closeNewRecordOverlay(true));
+      $("newRecordVideoEl").addEventListener("ended", () => {
+        newRecordLocked = false;
+        $("closeNewRecordBtn").classList.remove("hidden");
+      });
+      $("newRecordVideoEl").addEventListener("error", () => {
+        newRecordLocked = false;
+        $("closeNewRecordBtn").classList.remove("hidden");
       });
 
       // FX preview buttons
@@ -2956,10 +3789,641 @@
       $("inviteModal").classList.remove("hidden");
     }
 
+    // ================= QURAN BACKGROUND PLAYER (mp3quran.net + YouTube + Room Sync) =================
+    const QURAN_SUWAR_API = "https://www.mp3quran.net/api/v3/suwar?language=ar";
+    const QURAN_RECITERS_API = "https://www.mp3quran.net/api/v3/reciters?language=ar";
+    const QURAN_PINNED = ["عبدالباسط", "عبد الباسط", "المنشاوي", "الحصري", "العفاسي", "المعيقلي", "ياسر", "الدوسري"];
+    let quranAllReciters = [];
+    let quranAllSurahs = [];
+    let quranLoaded = false;
+    let quranScope = "me"; // "me" | "room"
+    let lastSyncedQuranTs = 0;
+
+    function normAr(t) {
+      return String(t || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+    }
+
+    function extractYouTubeId(url) {
+      const m = String(url || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|live\/|shorts\/))([A-Za-z0-9_-]{6,15})/);
+      return m ? m[1] : null;
+    }
+
+    async function ensureQuranDataLoaded() {
+      if (quranLoaded) return;
+      quranLoaded = true;
+      try {
+        const [sRes, rRes] = await Promise.all([fetch(QURAN_SUWAR_API), fetch(QURAN_RECITERS_API)]);
+        const sData = await sRes.json();
+        const rData = await rRes.json();
+
+        quranAllSurahs = (sData.suwar || []).map((s) => ({
+          id: s.id,
+          pad: String(s.id).padStart(3, "0"),
+          name: s.name
+        }));
+
+        const pinned = [];
+        const others = [];
+        (rData.reciters || []).forEach((r) => {
+          if (r.moshaf && r.moshaf.length > 0) {
+            let server = r.moshaf[0].server || "";
+            if (server && !server.endsWith("/")) server += "/";
+            const obj = { name: r.name, server };
+            const isPin = QURAN_PINNED.some((kw) => normAr(r.name).includes(normAr(kw)));
+            if (isPin) pinned.push({ ...obj, pinned: true });
+            else others.push(obj);
+          }
+        });
+        quranAllReciters = [...pinned, ...others];
+        renderQuranDropdowns();
+      } catch {
+        $("quranReciterSelect").innerHTML = '<option value="">Failed to load reciters</option>';
+        $("quranSurahSelect").innerHTML = '<option value="">Failed to load surahs</option>';
+      }
+    }
+
+    function renderQuranDropdowns() {
+      const rQ = normAr($("quranReciterSearch").value.trim());
+      const sQ = normAr($("quranSurahSearch").value.trim());
+      const rSel = $("quranReciterSelect");
+      const sSel = $("quranSurahSelect");
+
+      const prevR = rSel.value;
+      const prevS = sSel.value;
+
+      const filteredR = quranAllReciters.filter((r) => normAr(r.name).includes(rQ));
+      rSel.innerHTML = filteredR.map((r) => `<option value="${escapeHtml(r.server)}" data-name="${escapeHtml(r.name)}">${r.pinned ? "★ " : ""}${escapeHtml(r.name)}</option>`).join("");
+      if (prevR && filteredR.some((r) => r.server === prevR)) rSel.value = prevR;
+
+      const filteredS = quranAllSurahs.filter((s) => normAr(s.name).includes(sQ) || String(s.id).includes(sQ));
+      sSel.innerHTML = filteredS.map((s) => `<option value="${s.pad}" data-name="${escapeHtml(s.name)}">${s.id}. سورة ${escapeHtml(s.name)}</option>`).join("");
+      if (prevS && filteredS.some((s) => s.pad === prevS)) sSel.value = prevS;
+    }
+
+    function stopQuranLocal() {
+      const a = $("quranAudioEl");
+      try { a.pause(); a.removeAttribute("src"); a.load(); } catch {}
+      $("quranYtHost").innerHTML = "";
+      $("quranNowPlaying").classList.add("hidden");
+      $("quranPlayBtnText").textContent = "Play";
+    }
+
+    function playQuranMp3Local(url, label) {
+      $("quranYtHost").innerHTML = "";
+      const a = $("quranAudioEl");
+      a.volume = Number($("quranVolRange").value) / 100;
+      a.src = url;
+      a.play().catch(() => showToast("Tap anywhere to start audio playback"));
+      $("quranNowPlaying").textContent = `Now playing: ${label}`;
+      $("quranNowPlaying").classList.remove("hidden");
+      $("quranPlayBtnText").textContent = "Playing";
+    }
+
+    function playQuranYouTubeLocal(ytId, label) {
+      const a = $("quranAudioEl");
+      try { a.pause(); a.removeAttribute("src"); } catch {}
+      $("quranYtHost").innerHTML = `<iframe width="1" height="1" src="https://www.youtube.com/embed/${ytId}?autoplay=1&enablejsapi=1" allow="autoplay" frameborder="0"></iframe>`;
+      $("quranNowPlaying").textContent = `Now playing (YouTube): ${label}`;
+      $("quranNowPlaying").classList.remove("hidden");
+      $("quranPlayBtnText").textContent = "Playing";
+    }
+
+    function applyRemoteQuranState(q) {
+      if (q.status === "stopped") {
+        stopQuranLocal();
+        return;
+      }
+      if (q.kind === "youtube" && q.ytId) {
+        playQuranYouTubeLocal(q.ytId, q.label || "YouTube Recitation");
+        showToast(`${q.startedByName || "Member"} started Quran for everyone`);
+      } else if (q.url) {
+        playQuranMp3Local(q.url, q.label || "Quran");
+        showToast(`${q.startedByName || "Member"} started: ${q.label || "Quran"}`);
+      }
+    }
+
+    function broadcastQuranToRoom(payload) {
+      if (quranScope !== "room" || !state.inRoom || !firebaseReady || !db || !state.roomCode) return;
+      const entry = {
+        ...payload,
+        startedBy: user ? user.uid : "me",
+        startedByName: user ? (user.displayName || user.username) : "Member",
+        updatedAt: Date.now()
+      };
+      lastSyncedQuranTs = entry.updatedAt;
+      patchRoom({ quran: entry });
+    }
+
+    function bindQuranEvents() {
+      $("openQuranBtn").addEventListener("click", () => {
+        $("quranScopeRoom").classList.toggle("hidden", !state.inRoom);
+        if (!state.inRoom) {
+          quranScope = "me";
+          $("quranScopeMe").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition";
+        }
+        $("quranModal").classList.remove("hidden");
+        ensureQuranDataLoaded();
+      });
+
+      $("quranTemplateToggleBtn").addEventListener("click", () => {
+        const panel = $("quranTemplatePanel");
+        panel.classList.toggle("hidden");
+        $("quranTemplateArrow").textContent = panel.classList.contains("hidden") ? "▼" : "▲";
+      });
+
+      document.querySelectorAll(".quran-tpl-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const url = btn.getAttribute("data-url");
+          const label = btn.getAttribute("data-label");
+          playQuranMp3Local(url, label);
+          broadcastQuranToRoom({ kind: "mp3", status: "playing", url, label });
+        });
+      });
+      $("closeQuranBtn").addEventListener("click", () => $("quranModal").classList.add("hidden"));
+
+      $("quranScopeMe").addEventListener("click", () => {
+        quranScope = "me";
+        $("quranScopeMe").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition";
+        $("quranScopeRoom").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white transition";
+      });
+      $("quranScopeRoom").addEventListener("click", () => {
+        if (!state.inRoom) {
+          showToast("Join or create a room first to share with everyone");
+          return;
+        }
+        quranScope = "room";
+        $("quranScopeRoom").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition";
+        $("quranScopeMe").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white transition";
+      });
+
+      $("quranReciterSearch").addEventListener("input", renderQuranDropdowns);
+      $("quranSurahSearch").addEventListener("input", renderQuranDropdowns);
+
+      $("quranVolRange").addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        $("quranVolVal").textContent = `${v}%`;
+        $("quranAudioEl").volume = v / 100;
+      });
+
+      $("quranPlayBtn").addEventListener("click", () => {
+        const rSel = $("quranReciterSelect");
+        const sSel = $("quranSurahSelect");
+        const server = rSel.value;
+        const pad = sSel.value;
+        if (!server || !pad) {
+          showToast("Select a reciter and surah first");
+          return;
+        }
+        const rOpt = rSel.options[rSel.selectedIndex];
+        const sOpt = sSel.options[sSel.selectedIndex];
+        const label = `سورة ${sOpt ? sOpt.getAttribute("data-name") : ""} — ${rOpt ? rOpt.getAttribute("data-name") : ""}`;
+        const url = `${server}${pad}.mp3`;
+        playQuranMp3Local(url, label);
+        broadcastQuranToRoom({ kind: "mp3", status: "playing", url, label });
+      });
+
+      $("quranPlayYtBtn").addEventListener("click", () => {
+        const ytId = extractYouTubeId($("quranYtUrlInput").value.trim());
+        if (!ytId) {
+          showToast("Enter a valid YouTube URL");
+          return;
+        }
+        const showAsBg = $("quranYtBgToggle").checked;
+        if (showAsBg) {
+          const a = $("quranAudioEl");
+          try { a.pause(); a.removeAttribute("src"); } catch {}
+          $("quranYtHost").innerHTML = "";
+          bgPrefs.type = "youtube";
+          bgPrefs.url = ytId;
+          bgPrefs.unmuted = true;
+          applyBackground();
+          $("quranNowPlaying").textContent = "Now playing as background (YouTube)";
+          $("quranNowPlaying").classList.remove("hidden");
+          $("quranPlayBtnText").textContent = "Playing";
+        } else {
+          playQuranYouTubeLocal(ytId, "YouTube Recitation");
+        }
+        broadcastQuranToRoom({ kind: "youtube", status: "playing", ytId, label: "YouTube Recitation" });
+      });
+
+      $("quranStopBtn").addEventListener("click", () => {
+        stopQuranLocal();
+        broadcastQuranToRoom({ status: "stopped" });
+      });
+
+      $("quranYtMuteBtn").addEventListener("click", () => {
+        if (bgPrefs.type === "youtube") {
+          bgPrefs.unmuted = !bgPrefs.unmuted;
+          applyBackground();
+          $("quranYtMuteText").textContent = bgPrefs.unmuted ? "Mute Video Sound" : "Unmute Video Sound";
+        } else {
+          const ytHost = $("quranYtHost");
+          if (ytHost.innerHTML) {
+            ytHost.innerHTML = "";
+            $("quranNowPlaying").classList.add("hidden");
+            $("quranPlayBtnText").textContent = "Play";
+            showToast("YouTube audio stopped");
+          }
+        }
+      });
+
+      $("quranResetBgBtn").addEventListener("click", () => {
+        bgPrefs = { type: "none", url: "", dim: 52, uiOpacity: bgPrefs.uiOpacity ?? 88, unmuted: false };
+        storage.set("focus_room_bg_v2", bgPrefs);
+        $("quranYtBgToggle").checked = false;
+        applyBackground();
+        showToast("Background reset to default");
+      });
+    }
+
+    // ================= SOCIAL SYSTEM: PROFILES, FRIENDS, REQUESTS, ROOM INVITES, PRIVATE DMs =================
+    let viewedProfileUid = null;
+    let activeDmPeer = null;
+    let dmUnsub = null;
+    let myFriendsCache = {};
+    let myIncomingReqsCache = {};
+    let myOutgoingReqsCache = {};
+    let inviteListenStarted = false;
+
+    function computeLevel(totalSec) {
+      const hrs = (totalSec || 0) / 3600;
+      const lvl = Math.max(1, Math.floor(hrs / 10) + 1);
+      let title = "Starter";
+      let nextTier = "10h to Scholar";
+      let icon = "sparkles";
+      if (hrs >= 1000) { title = "Legend"; nextTier = "Max rank reached"; icon = "crown"; }
+      else if (hrs >= 400) { title = "Grandmaster"; nextTier = `${Math.ceil(1000 - hrs)}h to Legend`; icon = "flame"; }
+      else if (hrs >= 100) { title = "Master"; nextTier = `${Math.ceil(400 - hrs)}h to Grandmaster`; icon = "award"; }
+      else if (hrs >= 10) { title = "Scholar"; nextTier = `${Math.ceil(100 - hrs)}h to Master`; icon = "zap"; }
+      else { nextTier = `${Math.ceil(10 - hrs)}h to Scholar`; }
+      return { lvl, title, nextTier, icon, hrs };
+    }
+
+    function computePlant(hrs) {
+      if (hrs >= 500) return { emoji: "🌳", title: "Ancient Tree", sub: `${hrs.toFixed(1)} hours grown` };
+      if (hrs >= 100) return { emoji: "🌲", title: "Tree", sub: `${hrs.toFixed(1)} hours grown` };
+      if (hrs >= 25) return { emoji: "🌿", title: "Sapling", sub: `${hrs.toFixed(1)} hours grown` };
+      if (hrs >= 5) return { emoji: "🌱", title: "Sprout", sub: `${hrs.toFixed(1)} hours grown` };
+      return { emoji: "🌰", title: "Seed", sub: `${hrs.toFixed(1)} hours grown` };
+    }
+
+    function getDmKey(a, b) {
+      return [a, b].sort().join("__");
+    }
+
+    function listenSocialData() {
+      if (!user || !firebaseReady || !db) return;
+      onValue(ref(db, `friends/${user.uid}`), (s) => {
+        myFriendsCache = s.exists() ? s.val() : {};
+        if (!$("friendsModal").classList.contains("hidden")) renderFriendsPanes();
+      });
+      onValue(ref(db, `friendRequests/incoming/${user.uid}`), (s) => {
+        myIncomingReqsCache = s.exists() ? s.val() : {};
+        const count = Object.keys(myIncomingReqsCache).length;
+        $("friendReqDot").classList.toggle("hidden", count === 0);
+        $("frReqBadge").textContent = String(count);
+        $("frReqBadge").classList.toggle("hidden", count === 0);
+        if (!$("friendsModal").classList.contains("hidden")) renderFriendsPanes();
+      });
+      onValue(ref(db, `friendRequests/outgoing/${user.uid}`), (s) => {
+        myOutgoingReqsCache = s.exists() ? s.val() : {};
+      });
+      onValue(ref(db, `invites/${user.uid}`), (s) => {
+        if (!s.exists()) return;
+        const val = s.val();
+        if (!inviteListenStarted) { inviteListenStarted = true; return; }
+        const items = Object.entries(val);
+        const [invId, inv] = items[items.length - 1] || [];
+        if (inv && inv.roomCode) {
+          showRoomInviteToast(inv);
+          remove(ref(db, `invites/${user.uid}/${invId}`)).catch(() => {});
+        }
+      });
+      setTimeout(() => { inviteListenStarted = true; }, 1200);
+    }
+
+    function showRoomInviteToast(inv) {
+      const stack = $("toastStack");
+      const el = document.createElement("div");
+      el.className = "toast-item flex items-center gap-3 pointer-events-auto";
+      el.innerHTML = `<span>${escapeHtml(inv.fromName || "Friend")} invited you to room <b>${escapeHtml(inv.roomCode)}</b></span>`;
+      const btn = document.createElement("button");
+      btn.className = "px-3 py-1 rounded-full bg-orange-500 text-white text-xs font-bold";
+      btn.textContent = "Join";
+      btn.addEventListener("click", () => {
+        joinRoomByCode(inv.roomCode);
+        el.remove();
+      });
+      el.appendChild(btn);
+      stack.appendChild(el);
+      setTimeout(() => el.remove(), 10000);
+    }
+
+    async function openUserProfile(uid) {
+      if (!uid) return;
+      viewedProfileUid = uid;
+      let acc = null;
+      if (firebaseReady && db) {
+        try {
+          const snap = await get(ref(db, `accounts/${uid}`));
+          if (snap.exists()) acc = snap.val();
+          // Increment view count if viewing someone else
+          if (acc && user && uid !== user.uid) {
+            update(ref(db, `accounts/${uid}`), { views: (acc.views || 0) + 1 }).catch(() => {});
+            acc.views = (acc.views || 0) + 1;
+          }
+        } catch {}
+      }
+      if (!acc) {
+        const localAll = storage.get("focus_room_local_accounts", {});
+        acc = localAll[uid] || (user && user.uid === uid ? user : { uid, displayName: "Student", totalFocusSec: 0, sessionsCompleted: 0, bestSessionSec: 0 });
+      }
+
+      const totalSec = Number(acc.totalFocusSec) || 0;
+      const sessions = Number(acc.sessionsCompleted) || 0;
+      const bestMin = Math.round((Number(acc.bestSessionSec) || 0) / 60);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const avgMin = sessions > 0 ? Math.round((totalSec / 60) / sessions) : 0;
+      const lvlInfo = computeLevel(totalSec);
+      const plant = computePlant(lvlInfo.hrs);
+
+      const joinedDate = acc.createdAt ? new Date(acc.createdAt).toLocaleString("en-US", { month: "long", year: "numeric" }) : "2026";
+      $("upAvatar").innerHTML = avatarHTML(acc);
+      $("upDisplayName").textContent = acc.displayName || acc.username || "Student";
+      $("upMeta").textContent = `Studying here since ${joinedDate} · ${acc.views || 0} views · ${acc.likes || 0} likes`;
+      $("upStudiedBig").textContent = `${hrs}h ${mins}m`;
+      $("upNextTier").textContent = lvlInfo.nextTier;
+      $("upLevelNum").textContent = String(lvlInfo.lvl);
+      $("upLevelTitle").textContent = lvlInfo.title;
+      $("upLevelIcon").setAttribute("data-lucide", lvlInfo.icon);
+
+      $("upWeekTime").textContent = `${hrs}h ${mins}m`;
+      $("upWeekSess").textContent = `${sessions} sessions`;
+      $("upMonthTime").textContent = `${hrs}h ${mins}m`;
+      $("upMonthSess").textContent = `${sessions} sessions`;
+      $("upStreakDays").textContent = `${Math.max(sessions > 0 ? 1 : 0, acc.streakDays || 0)} days`;
+      $("upBestSession").textContent = `Best: ${bestMin}m`;
+      $("upTotalSess").textContent = String(sessions);
+      $("upAvgSess").textContent = `${avgMin}m on average`;
+
+      $("upPlantEmoji").textContent = plant.emoji;
+      $("upPlantTitle").textContent = plant.title;
+      $("upPlantSub").textContent = plant.sub;
+
+      // Achievements list (dynamic!)
+      const achs = [
+        { name: "First Step", desc: "Complete 1 focus session", earned: sessions >= 1, color: "from-emerald-400 to-teal-600", icon: "check" },
+        { name: "Session Regular", desc: "Complete 10 focus sessions", earned: sessions >= 10, color: "from-sky-400 to-blue-600", icon: "layers" },
+        { name: "Century", desc: "Complete 100 focus sessions", earned: sessions >= 100, color: "from-violet-400 to-purple-600", icon: "award" },
+        { name: "Three Hours Deep", desc: "Study 3+ total hours", earned: lvlInfo.hrs >= 3, color: "from-blue-400 to-indigo-600", icon: "zap" },
+        { name: "Full Working Day", desc: "Study 8+ total hours", earned: lvlInfo.hrs >= 8, color: "from-amber-400 to-yellow-600", icon: "sun" },
+        { name: "Marathon", desc: "Single session >= 60m", earned: bestMin >= 60, color: "from-rose-400 to-pink-600", icon: "flame" },
+        { name: "Scholar", desc: "Reach 10+ hours total", earned: lvlInfo.hrs >= 10, color: "from-cyan-400 to-sky-600", icon: "book-open" },
+        { name: "Master", desc: "Reach 100+ hours total", earned: lvlInfo.hrs >= 100, color: "from-orange-400 to-red-600", icon: "trophy" },
+        { name: "Grandmaster", desc: "Reach 400+ hours total", earned: lvlInfo.hrs >= 400, color: "from-yellow-300 to-amber-600", icon: "crown" }
+      ];
+      const earnedList = achs.filter((a) => a.earned);
+      $("upAchCount").textContent = `${earnedList.length} of ${achs.length} earned`;
+      $("upMiniBadges").innerHTML = earnedList.slice(0, 4).map((a) =>
+        `<div class="hex-badge w-6 h-6 bg-gradient-to-br ${a.color}" title="${escapeHtml(a.name)}"><i data-lucide="${a.icon}" class="w-3 h-3 text-white"></i></div>`
+      ).join("");
+      $("upAchGrid").innerHTML = achs.map((a) => `
+        <div class="flex items-center gap-2.5 ${a.earned ? 'opacity-100' : 'opacity-35'}">
+          <div class="hex-badge w-9 h-9 bg-gradient-to-br ${a.color}">
+            <i data-lucide="${a.icon}" class="w-4 h-4 text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${escapeHtml(a.name)}</div>
+            <div class="text-[10px] text-zinc-400 truncate">${escapeHtml(a.desc)}</div>
+          </div>
+        </div>
+      `).join("");
+
+      // Friend button state
+      const frBtn = $("upFriendActionBtn");
+      const frTxt = $("upFriendActionText");
+      if (!user || uid === user.uid) {
+        frBtn.classList.add("hidden");
+      } else {
+        frBtn.classList.remove("hidden");
+        if (myFriendsCache[uid]) frTxt.textContent = "Friends";
+        else if (myIncomingReqsCache[uid]) frTxt.textContent = "Accept Request";
+        else if (myOutgoingReqsCache[uid]) frTxt.textContent = "Request Sent";
+        else frTxt.textContent = "Add Friend";
+      }
+
+      $("userProfileModal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    async function renderFriendsPanes() {
+      const listPane = $("frListPane");
+      const reqsPane = $("frReqsPane");
+      const friendIds = Object.keys(myFriendsCache || {});
+      const reqIds = Object.keys(myIncomingReqsCache || {});
+
+      if (friendIds.length === 0) {
+        listPane.innerHTML = `<div class="text-center text-xs text-zinc-500 py-8">No friends yet. Open someone's profile from Leaderboard or a room to add them!</div>`;
+      } else {
+        listPane.innerHTML = friendIds.map((fid) => {
+          const f = myFriendsCache[fid] || {};
+          return `
+            <div class="flex items-center justify-between gap-2 bg-zinc-900/70 border border-white/5 rounded-xl p-2.5">
+              <div class="flex items-center gap-2.5 min-w-0 cursor-pointer fr-open-prof" data-uid="${escapeHtml(fid)}">
+                <div class="w-9 h-9 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center text-xs font-bold border border-white/10 flex-shrink-0">
+                  ${avatarHTML(f)}
+                </div>
+                <span class="text-xs font-semibold text-white truncate">${escapeHtml(f.displayName || fid)}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="fr-invite-btn pill-btn px-2.5 py-1 text-[11px] text-orange-300" data-uid="${escapeHtml(fid)}">Invite</button>
+                <button type="button" class="fr-dm-btn pill-btn px-2.5 py-1 text-[11px] text-sky-300" data-uid="${escapeHtml(fid)}" data-name="${escapeHtml(f.displayName || fid)}">Chat</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (reqIds.length === 0) {
+        reqsPane.innerHTML = `<div class="text-center text-xs text-zinc-500 py-8">No pending friend requests.</div>`;
+      } else {
+        reqsPane.innerHTML = reqIds.map((rid) => {
+          const r = myIncomingReqsCache[rid] || {};
+          return `
+            <div class="flex items-center justify-between gap-2 bg-zinc-900/70 border border-white/5 rounded-xl p-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center text-xs font-bold border border-white/10 flex-shrink-0">
+                  ${avatarHTML(r)}
+                </div>
+                <span class="text-xs font-semibold text-white truncate">${escapeHtml(r.displayName || rid)}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="fr-accept-btn px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold" data-uid="${escapeHtml(rid)}">Accept</button>
+                <button type="button" class="fr-decline-btn px-3 py-1 rounded-full bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-[11px]" data-uid="${escapeHtml(rid)}">Decline</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      listPane.querySelectorAll(".fr-open-prof").forEach((el) => {
+        el.addEventListener("click", () => openUserProfile(el.getAttribute("data-uid")));
+      });
+      listPane.querySelectorAll(".fr-invite-btn").forEach((el) => {
+        el.addEventListener("click", async () => {
+          const fid = el.getAttribute("data-uid");
+          if (!state.inRoom || !state.roomCode) {
+            showToast("Create or join a room first to invite friends");
+            return;
+          }
+          if (firebaseReady && db && user) {
+            await push(ref(db, `invites/${fid}`), {
+              roomCode: state.roomCode,
+              fromUid: user.uid,
+              fromName: user.displayName || user.username,
+              ts: Date.now()
+            }).catch(() => {});
+            showToast("Room invite sent!");
+          }
+        });
+      });
+      listPane.querySelectorAll(".fr-dm-btn").forEach((el) => {
+        el.addEventListener("click", () => {
+          openDmDrawer(el.getAttribute("data-uid"), el.getAttribute("data-name"));
+        });
+      });
+      reqsPane.querySelectorAll(".fr-accept-btn").forEach((el) => {
+        el.addEventListener("click", async () => {
+          const rid = el.getAttribute("data-uid");
+          const r = myIncomingReqsCache[rid] || {};
+          if (!firebaseReady || !db || !user) return;
+          await set(ref(db, `friends/${user.uid}/${rid}`), { uid: rid, displayName: r.displayName || rid, avatarPhoto: r.avatarPhoto || "" });
+          await set(ref(db, `friends/${rid}/${user.uid}`), { uid: user.uid, displayName: user.displayName || user.username, avatarPhoto: user.avatarPhoto || "" });
+          await remove(ref(db, `friendRequests/incoming/${user.uid}/${rid}`));
+          await remove(ref(db, `friendRequests/outgoing/${rid}/${user.uid}`));
+          showToast("Friend added!");
+        });
+      });
+      reqsPane.querySelectorAll(".fr-decline-btn").forEach((el) => {
+        el.addEventListener("click", async () => {
+          const rid = el.getAttribute("data-uid");
+          if (!firebaseReady || !db || !user) return;
+          await remove(ref(db, `friendRequests/incoming/${user.uid}/${rid}`));
+          await remove(ref(db, `friendRequests/outgoing/${rid}/${user.uid}`));
+        });
+      });
+    }
+
+    function openDmDrawer(peerUid, peerName) {
+      if (!user || !peerUid) return;
+      activeDmPeer = { uid: peerUid, name: peerName };
+      $("dmTitle").textContent = peerName || "Private Chat";
+      $("dmAvatar").innerHTML = avatarHTML(myFriendsCache[peerUid] || { displayName: peerName });
+      $("dmDrawer").classList.remove("hidden");
+      if (dmUnsub) { try { dmUnsub(); } catch {} dmUnsub = null; }
+      const dmKey = getDmKey(user.uid, peerUid);
+      if (firebaseReady && db) {
+        dmUnsub = onValue(ref(db, `dm/${dmKey}`), (snap) => {
+          const msgs = snap.exists() ? Object.values(snap.val()) : [];
+          msgs.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+          const box = $("dmMessages");
+          if (!msgs.length) {
+            box.innerHTML = `<div class="text-center text-xs text-zinc-500 py-10">Start a private conversation.</div>`;
+            return;
+          }
+          box.innerHTML = msgs.map((m) => {
+            const isMe = m.from === user.uid;
+            return `
+              <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs break-words ${isMe ? 'bg-sky-600/30 border border-sky-500/40 text-sky-50' : 'bg-zinc-800 text-zinc-100'}">
+                  ${escapeHtml(m.text)}
+                </div>
+              </div>
+            `;
+          }).join("");
+          box.scrollTop = box.scrollHeight;
+        });
+      }
+    }
+
+    function bindSocialEvents() {
+      $("closeUserProfileBtn").addEventListener("click", () => $("userProfileModal").classList.add("hidden"));
+      $("upLikeBtn").addEventListener("click", async () => {
+        if (!viewedProfileUid || !firebaseReady || !db) return;
+        const snap = await get(ref(db, `accounts/${viewedProfileUid}/likes`));
+        const nextLikes = (snap.exists() ? Number(snap.val()) : 0) + 1;
+        await update(ref(db, `accounts/${viewedProfileUid}`), { likes: nextLikes });
+        openUserProfile(viewedProfileUid);
+        showToast("Liked!");
+      });
+      $("upShareBtn").addEventListener("click", () => copyText(`${BASE_SITE_URL}?profile=${viewedProfileUid}`, "Profile link copied!"));
+      $("upFriendActionBtn").addEventListener("click", async () => {
+        if (!user || !viewedProfileUid || viewedProfileUid === user.uid) return;
+        if (!firebaseReady || !db) { showToast("Connect Firebase to use Friends"); return; }
+        if (myFriendsCache[viewedProfileUid]) { showToast("Already friends!"); return; }
+        if (myIncomingReqsCache[viewedProfileUid]) {
+          const r = myIncomingReqsCache[viewedProfileUid];
+          await set(ref(db, `friends/${user.uid}/${viewedProfileUid}`), { uid: viewedProfileUid, displayName: r.displayName || viewedProfileUid, avatarPhoto: r.avatarPhoto || "" });
+          await set(ref(db, `friends/${viewedProfileUid}/${user.uid}`), { uid: user.uid, displayName: user.displayName || user.username, avatarPhoto: user.avatarPhoto || "" });
+          await remove(ref(db, `friendRequests/incoming/${user.uid}/${viewedProfileUid}`));
+          await remove(ref(db, `friendRequests/outgoing/${viewedProfileUid}/${user.uid}`));
+          $("upFriendActionText").textContent = "Friends";
+          showToast("Friend request accepted!");
+          return;
+        }
+        if (myOutgoingReqsCache[viewedProfileUid]) { showToast("Request already sent"); return; }
+        const profSnap = await get(ref(db, `accounts/${viewedProfileUid}`));
+        const pData = profSnap.exists() ? profSnap.val() : {};
+        await set(ref(db, `friendRequests/incoming/${viewedProfileUid}/${user.uid}`), {
+          uid: user.uid, displayName: user.displayName || user.username, avatarPhoto: user.avatarPhoto || "", ts: Date.now()
+        });
+        await set(ref(db, `friendRequests/outgoing/${user.uid}/${viewedProfileUid}`), {
+          uid: viewedProfileUid, displayName: pData.displayName || viewedProfileUid, avatarPhoto: pData.avatarPhoto || "", ts: Date.now()
+        });
+        $("upFriendActionText").textContent = "Request Sent";
+        showToast("Friend request sent!");
+      });
+
+      $("openFriendsBtn").addEventListener("click", () => {
+        $("friendsModal").classList.remove("hidden");
+        renderFriendsPanes();
+      });
+      $("closeFriendsBtn").addEventListener("click", () => $("friendsModal").classList.add("hidden"));
+      $("frTabList").addEventListener("click", () => {
+        $("frTabList").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white";
+        $("frTabReqs").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white";
+        $("frListPane").classList.remove("hidden");
+        $("frReqsPane").classList.add("hidden");
+      });
+      $("frTabReqs").addEventListener("click", () => {
+        $("frTabReqs").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white";
+        $("frTabList").className = "flex-1 py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white";
+        $("frReqsPane").classList.remove("hidden");
+        $("frListPane").classList.add("hidden");
+      });
+
+      $("closeDmBtn").addEventListener("click", () => {
+        $("dmDrawer").classList.add("hidden");
+        if (dmUnsub) { try { dmUnsub(); } catch {} dmUnsub = null; }
+      });
+      $("dmForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const txt = $("dmInput").value.trim();
+        if (!txt || !user || !activeDmPeer || !firebaseReady || !db) return;
+        $("dmInput").value = "";
+        await push(ref(db, `dm/${getDmKey(user.uid, activeDmPeer.uid)}`), {
+          from: user.uid, text: txt, ts: Date.now()
+        });
+      });
+    }
+
     // ================= BOOT =================
     function boot() {
       initFirebase();
       bindEvents();
+      bindQuranEvents();
+      bindSocialEvents();
       applyBackground();
       sizeCanvas();
       startTickLoop();
@@ -2971,6 +4435,7 @@
         showAuthScreen(false);
         renderProfileUI();
         refreshUserStatsFromDB();
+        listenSocialData();
         const code = parseRoomCodeFromUrl();
         if (code) joinRoomByCode(code);
       } else {
